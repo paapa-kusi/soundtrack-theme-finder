@@ -299,6 +299,9 @@ def main() -> int:
             ident = [c for n, c in byname.items() if n.startswith("query identity:")]
             gate("query identity: new track or changed bounds clears result, evidence, comparison and held replies; V3 repro, repeat start, idle edit and recovery (browser)",
                  len(ident) == 11 and all(c["ok"] for c in ident), checks=ident, count=len(ident))
+            trans = [c for n, c in byname.items() if n.startswith("transport:")]
+            gate("transport: a held Play never starts or reports after comparison exit, track change, switch, seek or a newer Play; V4 repro, then audible playback (browser)",
+                 len(trans) == 7 and all(c["ok"] for c in trans), checks=trans, count=len(trans))
             gate("real-browser journey (keyboard, A/B phase, loop, touch, mobile, states, recording)", br.returncode == 0 and res.get("ok"),
                  failed=failed, checks=len(res.get("checks", [])))
     finally:

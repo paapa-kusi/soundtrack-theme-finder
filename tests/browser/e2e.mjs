@@ -453,6 +453,172 @@ await mctx.close();
   await ctx.close();
 }
 
+// ---------------- Transport intent lifecycle (V4 regression) ----------------
+// A playback request that is still loading (context resume, audio fetch or decode) must never start
+// media, change the transport or report an error after a later action made it obsolete: comparison
+// exit, track change, A/B switch, seek or a newer Play. Real audio responses are held at the network.
+// A test-only probe counts AudioBufferSourceNode starts and samples the destination's output level.
+{
+  const PROBE = `(() => {
+    const os = AudioBufferSourceNode.prototype.start; window.__starts = 0;
+    AudioBufferSourceNode.prototype.start = function (...a) { window.__starts++; return os.apply(this, a); };
+    const oc = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (dest, ...rest) {
+      const r = oc.call(this, dest, ...rest);
+      if (dest instanceof AudioDestinationNode) {
+        const c = dest.context;
+        if (!c.__an) { c.__an = c.createAnalyser(); c.__an.fftSize = 2048; const z = c.createGain(); z.gain.value = 0; oc.call(c.__an, z); oc.call(z, dest); window.__an = c.__an;
+          const k = c.createConstantSource(); k.offset.value = 0; oc.call(k, c.__an); k.start(); }  // keeps the analyser live after sources stop
+        oc.call(this, c.__an);
+      }
+      return r;
+    };
+    window.__outRms = () => { const an = window.__an; if (!an) return 0; const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d);
+      let s = 0; for (const x of d) s += x * x; return Math.sqrt(s / d.length); };
+  })();`;
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  await ctx.addInitScript(PROBE);
+  const tv = (p) => p.evaluate(() => { const x = window.__stf.state(); return {
+    playing: x.playing, pending: x.pending, mode: x.mode, active: x.active, trackId: x.trackId, position: x.position, span: x.span,
+    sideB: x.sides.B, result: x.result?.status ?? null, starts: window.__starts,
+    status: document.querySelector("#res-status .text").textContent, announcer: document.querySelector("#announcer").textContent,
+    alerter: document.querySelector("#alerter").textContent, compareHidden: document.querySelector("#compare").hidden,
+    playLabel: document.querySelector("#play").textContent }; });
+  // Peak output level over a short window, from the page's real Web Audio destination.
+  const outPeak = async (p, ms = 500) => { let mx = 0; const end = Date.now() + ms; while (Date.now() < end) { mx = Math.max(mx, await p.evaluate(() => window.__outRms())); await sleep(50); } return mx; };
+  async function openT() {
+    const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(String(e)));
+    await p.goto(URLS.main);
+    await p.waitForFunction(() => !document.querySelector("#find").disabled && window.__stf.state().trackId === "lantern_piano");
+    const sp = (await st(p)).span;
+    if (sp.start !== 2.9 || sp.end !== 8.6) await typeSpan(p, 2.9, 8.6);
+    return p;
+  }
+  // Holds every request for /audio/<id> until release(); failStatus answers with that HTTP error instead.
+  async function holdAudio(p, id, failStatus = 0) {
+    let routed, release; const h = { requests: 0, delivered: 0 }; const pending = [];
+    h.arrived = new Promise((r) => { routed = r; }); const gate = new Promise((r) => { release = r; });
+    const handler = async (route) => {
+      h.requests++; let done; pending.push(new Promise((r) => { done = r; }));
+      const response = failStatus ? null : await route.fetch(); routed(); await gate;
+      try { if (failStatus) await route.fulfill({ status: failStatus, body: "held" }); else await route.fulfill({ response }); h.delivered++; } catch {}
+      done();
+    };
+    await p.route(`**/audio/${id}`, handler);
+    h.release = async () => { release(); await Promise.all(pending); await p.unroute(`**/audio/${id}`, handler); };
+    return h;
+  }
+  const typedStart = async (p, n) => { await p.locator("#start").fill(String(n)); await p.locator("#start").press("Tab"); };
+  const quiet = (v, starts) => !v.playing && !v.pending && v.starts === starts && /Play/.test(v.playLabel)
+    && !/Playing|unavailable/i.test(v.status) && !/Playing|unavailable|Now playing/i.test(v.announcer) && v.alerter === "";
+  async function legitPlay(p, sel = "#play") {
+    const before = (await tv(p)).starts;
+    await p.click(sel);
+    await p.waitForFunction(() => window.__stf.state().playing, null, { timeout: 10000 });
+    const a = await tv(p); const level = await outPeak(p); const b = await tv(p);
+    return { started: b.starts - before, playing: b.playing, advanced: b.position - a.position, level, announcer: b.announcer, trackId: b.trackId, active: b.active, position: b.position };
+  }
+
+  // 1. Exact V4 repro: fresh match, hold /audio/lantern_boss, comparison Play, edit start to 3.4, release.
+  try {
+    const p = await openT();
+    const m = await find(p);
+    const h = await holdAudio(p, "lantern_boss");
+    await p.click("#cmp-play");
+    await h.arrived;
+    await typedStart(p, 3.4);
+    const atEdit = await tv(p);
+    await h.release();
+    await sleep(750);
+    const after = await tv(p); const level = await outPeak(p, 400);
+    check("transport: V4 repro (delayed comparison Play, start edited to 3.4, audio released) starts nothing and shows no stale status",
+      m.result.status === "matched" && atEdit.compareHidden && quiet(atEdit, 0) && quiet(after, 0) && after.compareHidden && after.result === null
+        && after.span.start === 3.4 && level < 1e-4 && h.delivered >= 1,
+      { at_edit: atEdit, after, output_rms: level, audio_requests: h.requests, delivered: h.delivered });
+    const lp = await legitPlay(p);
+    check("transport: after the obsolete Play settles, a new Play starts one source at 3.4 s with audible output",
+      lp.started === 1 && lp.playing && lp.advanced > 0.2 && lp.position >= 3.4 && lp.level > 0.005 && /Playing Lantern Walk/.test(lp.announcer), lp);
+    await p.close();
+  } catch (e) { check(`transport: case 1 ran to completion`, false, { error: String(e).slice(0, 400) }); }
+  // 2. A held audio failure after the comparison closed reports nothing; a current failure still reports and Play retries.
+  try {
+    const p = await openT();
+    await find(p);
+    let h = await holdAudio(p, "lantern_boss", 503);
+    await p.click("#cmp-play"); await h.arrived; await typedStart(p, 3.4); await h.release(); await sleep(400);
+    const stale = await tv(p);
+    await typedStart(p, 2.9); await find(p);
+    await p.click("#side-b");  // B's audio is the one that fails, so make it the side Play loads
+    const fail = (route) => route.fulfill({ status: 503, body: "down" });
+    await p.route("**/audio/lantern_boss", fail);
+    await p.click("#cmp-play");
+    await p.waitForFunction(() => /unavailable/.test(document.querySelector("#res-status .text").textContent), null, { timeout: 10000 });
+    await sleep(100);
+    const cur = await tv(p);
+    await p.unroute("**/audio/lantern_boss", fail);
+    const retry = await legitPlay(p, "#cmp-play");
+    check("transport: a delayed audio failure for an obsolete Play shows no error, a current one does, and Play then retries",
+      quiet(stale, 0) && /unavailable/.test(cur.status) && /unavailable/i.test(cur.alerter) && !cur.playing
+        && retry.started === 1 && retry.playing && retry.level > 0.005 && retry.active === "B",
+      { stale, current: cur, retry });
+    await p.close();
+  } catch (e) { check(`transport: case 2 ran to completion`, false, { error: String(e).slice(0, 400) }); }
+  // 3. A/B switch while the comparison Play is held: exactly one source, on B, at B's phrase start.
+  try {
+    const p = await openT();
+    await find(p);
+    const h = await holdAudio(p, "lantern_boss");
+    await p.click("#cmp-play"); await h.arrived;
+    await p.click("#side-b");
+    await h.release();
+    await p.waitForFunction(() => window.__stf.state().playing, null, { timeout: 10000 });
+    await sleep(300);
+    const v = await tv(p); const level = await outPeak(p, 400);
+    check("transport: switching to B while the comparison Play is loading plays B once, from its phrase start",
+      v.playing && v.active === "B" && v.starts === 1 && v.position >= v.sideB.start && v.position < v.sideB.start + 1.5
+        && /Now playing B/.test(v.announcer) && level > 0.005, { view: v, output_rms: level, audio_requests: h.requests });
+    await p.click("#cmp-play");
+    await p.close();
+  } catch (e) { check(`transport: case 3 ran to completion`, false, { error: String(e).slice(0, 400) }); }
+  // 4. Single-track Play held, then a track change: nothing starts; the new track then plays normally.
+  try {
+    const p = await openT();
+    const h = await holdAudio(p, "lantern_piano");
+    await p.click("#play"); await h.arrived;
+    await selectTrack(p, "lantern_boss");
+    await h.release(); await sleep(750);
+    const after = await tv(p);
+    const lp = await legitPlay(p);
+    check("transport: a delayed single-track Play followed by a track change starts nothing; the new track then plays",
+      quiet(after, 0) && after.trackId === "lantern_boss" && lp.started === 1 && lp.playing && lp.trackId === "lantern_boss" && lp.level > 0.005 && /Lantern Siege/.test(lp.announcer),
+      { after, play: lp });
+    await p.close();
+  } catch (e) { check(`transport: case 4 ran to completion`, false, { error: String(e).slice(0, 400) }); }
+  // 5. Competing actions while a Play is held: a second Play and a waveform seek replace it; one source starts at the seek.
+  try {
+    const p = await openT();
+    const h = await holdAudio(p, "lantern_piano");
+    await p.click("#play"); await h.arrived;
+    await p.click("#play");
+    const box = await p.locator("#wave").boundingBox(); const dur = await p.evaluate(() => Number(document.querySelector("#end").max));
+    const target = 20;
+    await p.mouse.click(box.x + box.width * (target / dur), box.y + box.height / 2);
+    await h.release();
+    await p.waitForFunction(() => window.__stf.state().playing, null, { timeout: 10000 });
+    await sleep(300);
+    const v = await tv(p); const level = await outPeak(p, 400);
+    check("transport: a second Play and a seek while Play is loading start exactly one source, at the seek position",
+      v.playing && v.starts === 1 && Math.abs(v.position - target) < 1.5 && level > 0.005, { view: v, target, output_rms: level, audio_requests: h.requests });
+    await p.click("#play");
+    const paused = await tv(p);
+    await sleep(150);  // let the analyser window move past the last rendered audio
+    const silent = await outPeak(p, 300);
+    check("transport: explicit pause after the replaced Play stops output", !paused.playing && !paused.pending && silent < 1e-4, { paused, output_rms: silent });
+    await p.close();
+  } catch (e) { check(`transport: case 5 ran to completion`, false, { error: String(e).slice(0, 400) }); }
+  await ctx.close();
+}
+
 // ---------------- Failure taxonomy in the real UI ----------------
 const messages = {};
 async function failurePage(name, url, fn) {

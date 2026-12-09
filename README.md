@@ -48,7 +48,7 @@ The runner exits non-zero if any gate fails. It writes `<evidence-dir>/evidence.
 | Raw, unfiltered predictions (all eligible candidates, scores, gates) | `<evidence-dir>/predictions.jsonl` |
 | Scores per query | `<evidence-dir>/scores.json` |
 | Cold and warm latency | `<evidence-dir>/latency.json` |
-| Browser checks | `<evidence-dir>/e2e-results.json` |
+| Browser checks, including the transport lifecycle checks (`transport:` names): a Play still loading audio never starts playback or reports an error after the comparison closes, the track changes, the side switches, a seek or a newer Play replaces it. Audio responses are held at the network, and output level is sampled from the page's Web Audio destination. | `<evidence-dir>/e2e-results.json` |
 | Short interaction recording: opening selection and first search, the 0 to 6 s no-match, the suggested-phrase recovery, and A/B playback. The video comes from Playwright, and the audio track is a MediaRecorder capture of the page's Web Audio output (`interaction-audio.webm`). This shows the browser's audio graph output, not what came out of a speaker. | `<evidence-dir>/interaction.webm` |
 | Screenshots: desktop, mobile, and the empty, indexing, unavailable and failed states | `<evidence-dir>/screens/` |
 

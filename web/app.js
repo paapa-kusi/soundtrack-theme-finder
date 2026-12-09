@@ -13,7 +13,16 @@ const S = {
   active: "A", playing: false, loop: false, pos: 0, // pos = track seconds of the active side
   keysOn: true,
 };
-const A = { ctx: null, buffers: new Map(), src: null, gain: null, startedAt: 0, startPos: 0, loopRange: null };
+const A = { ctx: null, buffers: new Map(), src: null, gain: null, startedAt: 0, startPos: 0, loopRange: null,
+  intent: 0, pending: false };
+// Transport intent invariant: every playback request takes a fresh token from claimIntent(), and every
+// action that makes earlier requests obsolete (pause/stop, track change, comparison exit or entry,
+// A/B switch, seek, a newer Play) advances A.intent. After each await (context resume, audio fetch and
+// decode) a request continues only while its token is still current; an obsolete one settles silently,
+// without starting media, changing transport state or reporting an error. A.pending is true while the
+// current token is waiting to start, so seek and switch can carry the listener's wish to play forward.
+const claimIntent = () => { A.pending = true; return ++A.intent; };
+const current = (tok) => tok === A.intent;
 
 // ---------- helpers ----------
 const fmt = (t) => { t = Math.max(0, t || 0); const m = Math.floor(t / 60); const s = t - m * 60; return `${m}:${s.toFixed(1).padStart(4, "0")}`; };
@@ -198,12 +207,19 @@ function currentPos() {
   if (lr && p > lr[1]) p = lr[0] + ((p - lr[0]) % (lr[1] - lr[0]));
   return p;
 }
-async function startAt(pos, fade = true) {
-  await ensureCtx();
+// Starts the active side at pos. Returns true only if this request (tok) actually started playback.
+async function startAt(pos, fade = true, tok = claimIntent()) {
   const sd = side();
   let buf;
-  try { buf = await buffer(sd.trackId); }
-  catch { setStatus("bad", "⚠", "This recording is unavailable, so it cannot be played.", "audio"); alertMsg("Playback unavailable for this recording."); S.playing = false; renderTransport(); return; }
+  try { await ensureCtx(); if (!current(tok)) return false; buf = await buffer(sd.trackId); }
+  catch {
+    if (!current(tok)) return false;
+    A.pending = false; stopSource(); S.playing = false;
+    setStatus("bad", "⚠", "This recording is unavailable, so it cannot be played.", "audio"); alertMsg("Playback unavailable for this recording.");
+    renderTransport(); return false;
+  }
+  if (!current(tok) || side() !== sd) return false;
+  A.pending = false;
   stopSource();
   const lr = loopRange();
   if (lr) pos = clamp(pos, lr[0], lr[1] - 0.01);
@@ -216,22 +232,27 @@ async function startAt(pos, fade = true) {
   src.onended = () => { if (A.src === src) { S.pos = 0; S.playing = false; A.src = null; renderTransport(); } };
   A.src = src; A.startedAt = now; A.startPos = pos; A.loopRange = lr; S.playing = true; S.pos = pos;
   renderTransport();
+  return true;
 }
 function stopSource() { if (A.src) { const s = A.src; A.src = null; try { s.onended = null; s.stop(); } catch {} } }
-function stop() { if (S.playing) S.pos = currentPos(); stopSource(); S.playing = false; renderTransport(); }
+// Stops playback and cancels any pending start: every stop makes earlier playback requests obsolete.
+function stop() { if (S.playing) S.pos = currentPos(); A.intent++; A.pending = false; stopSource(); S.playing = false; renderTransport(); }
+const wantsPlay = () => S.playing || A.pending;
 async function togglePlay() {
   if (S.playing) { stop(); announce("Paused."); return; }
   const t = track(side()?.trackId); if (!t || t.status === "unavailable") return;
-  let p = S.pos;
+  const tok = claimIntent();  // a newer Play replaces any Play still loading
   if (S.mode === "compare") {  // decode both sides first so A/B switches are instant
-    await ensureCtx();
-    try { await Promise.all([buffer(S.sides.A.trackId), buffer(S.sides.B.trackId)]); } catch {}
+    try { await ensureCtx(); await Promise.all([buffer(S.sides.A.trackId), buffer(S.sides.B.trackId)]); } catch {}
+    if (!current(tok)) return;
   }
+  let p = S.pos;
   if (S.mode === "compare" || S.loop) { const sd = side(); if (p < sd.start || p >= sd.end) p = sd.start; }
-  await startAt(p);
-  announce(`Playing ${S.mode === "compare" ? S.active + ", " : ""}${t.title} at ${fmt(p)}.`);
+  const mode = S.mode, active = S.active;
+  if (await startAt(p, true, tok)) announce(`Playing ${mode === "compare" ? active + ", " : ""}${t.title} at ${fmt(p)}.`);
 }
-function seek(sec) { const was = S.playing; stop(); S.pos = sec; if (was) startAt(sec); renderTransport(); }
+// A seek during playback, or while a Play is still loading, restarts at the new position.
+function seek(sec) { const was = wantsPlay(); stop(); S.pos = sec; if (was) startAt(sec); renderTransport(); }
 async function setLoop(on) {
   S.loop = on;
   if (S.playing) { const p = currentPos(); await startAt(p, false); }
@@ -242,12 +263,15 @@ async function switchTo(target) {
   if (S.mode !== "compare" || target === S.active) return;
   const from = side(), p = currentPos();
   const phase = phaseOf(from, p);
+  const was = wantsPlay();
+  if (S.playing) S.pos = p;
+  A.intent++; A.pending = false;  // a play or switch still loading for the other side is now obsolete
   S.active = target;
   const to = side();
   const np = to.start + phase * (to.end - to.start);
-  if (S.playing) await startAt(np); else { S.pos = np; renderTransport(); }
   const t = track(to.trackId);
-  announce(`Now ${S.playing ? "playing" : "on"} ${target}, ${t.title}, at ${fmt(np)}.${S.loop ? " Loop on." : ""}`);
+  if (was) { if (await startAt(np)) announce(`Now playing ${target}, ${t.title}, at ${fmt(np)}.${S.loop ? " Loop on." : ""}`); }
+  else { stopSource(); S.playing = false; S.pos = np; renderTransport(); announce(`Now on ${target}, ${t.title}, at ${fmt(np)}.${S.loop ? " Loop on." : ""}`); }
 }
 
 function renderTransport() {
@@ -451,7 +475,7 @@ window.__stf = {
     phase: S.sides[S.active] ? phaseOf(S.sides[S.active], currentPos()) : null, sides: JSON.parse(JSON.stringify(S.sides)),
     span: { ...S.span }, ctxState: A.ctx ? A.ctx.state : "none", ctxTime: A.ctx ? A.ctx.currentTime : 0,
     result: S.result ? { status: S.result.res.status, req: S.result.req, first: S.result.res.matches?.[0] || null } : null,
-    searchSeq: S.searchSeq }),
+    searchSeq: S.searchSeq, intent: A.intent, pending: A.pending }),
   // RMS of the decoded audio actually loaded for playback, to prove the span is audible.
   rms: (id, a, b) => { const buf = A.buffers.get(id); if (!buf) return null; const d = buf.getChannelData(0);
     const i0 = Math.floor(a * buf.sampleRate), i1 = Math.floor(b * buf.sampleRate); let s = 0;
