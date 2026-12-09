@@ -54,6 +54,7 @@ fieldset.span { border: 1px solid var(--line); border-radius: 8px; display: flex
 .status[data-kind="ok"] { border-color: var(--ok); } .status[data-kind="ok"] .icon { color: var(--ok); }
 .status[data-kind="warn"] { border-color: var(--warn); } .status[data-kind="warn"] .icon { color: var(--warn); }
 .status[data-kind="bad"] { border-color: var(--bad); } .status[data-kind="bad"] .icon { color: var(--bad); }
+.status[hidden] { display: none; } .status + .status { margin-top: 8px; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 .actions:empty { display: none; }
 .matches { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }

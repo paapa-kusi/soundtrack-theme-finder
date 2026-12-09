@@ -32,11 +32,12 @@ const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 let annTimer = null;
 function announce(msg) { const el = $("announcer"); clearTimeout(annTimer); el.textContent = ""; annTimer = setTimeout(() => { el.textContent = msg; }, 30); }
 function silence() { clearTimeout(annTimer); annTimer = null; $("announcer").textContent = ""; }
-// The alert region has one owner at a time: "search" (a failed search) or "playback" (a failed Play).
-// clearAlert(owner) clears only that owner's alert, so recovering one never silences the other.
-let alertTimer = null, alertOwner = null;
-function alertMsg(msg, owner = "search") { const el = $("alerter"); clearTimeout(alertTimer); el.textContent = ""; alertOwner = owner; alertTimer = setTimeout(() => { el.textContent = msg; }, 30); }
-function clearAlert(owner) { if (owner && alertOwner !== owner) return; clearTimeout(alertTimer); alertTimer = null; alertOwner = null; $("alerter").textContent = ""; }
+// Two persistent alert regions, one per domain: #alerter for a failed search and #play-alerter for a
+// failed Play. Each domain writes and clears only its own node, so one failure never overwrites the
+// other's text and recovering one never silences the other.
+const ALERTS = { search: { id: "alerter", timer: null }, playback: { id: "play-alerter", timer: null } };
+function alertMsg(msg, owner) { const a = ALERTS[owner], el = $(a.id); clearTimeout(a.timer); el.textContent = ""; a.timer = setTimeout(() => { el.textContent = msg; }, 30); }
+function clearAlert(owner) { const a = ALERTS[owner]; clearTimeout(a.timer); a.timer = null; $(a.id).textContent = ""; }
 
 // ---------- library ----------
 async function loadLibrary() {
@@ -94,6 +95,7 @@ function selectTrack(id, user) {
   S.selVersion++;
   $("compare").hidden = true;
   document.querySelectorAll(".track").forEach((b) => b.setAttribute("aria-current", String(b.dataset.track === id)));
+  syncPlaybackError();  // a failure for the previous recording no longer describes what Play would load
   renderTrack(); clearResults();
   if (t.status === "unavailable") setStatus("bad", "⚠", `“${t.title}” is unavailable, so it cannot be played or searched. Reason: ${t.reason}.`, "track");
   if (user) announce(`Selected ${t.title}.`);
@@ -298,23 +300,25 @@ const STATUS_UI = {
   matched: ["ok", "✓"], no_reliable_match: ["warn", "○"], query_too_short_or_ambiguous: ["warn", "↔"], invalid_query: ["warn", "↔"],
   indexing: ["warn", "◌"], not_indexed: ["warn", "◌"], unavailable: ["bad", "⚠"], index_empty: ["warn", "∅"], failed: ["bad", "✕"],
 };
-// The status line shows a playback failure, when there is one, over a base status. The base says what
-// the rest of the page describes: "search" (a search or its outcome), "idle" or "track" (the selected
-// track is unavailable). Only search text belongs to a query. A playback failure ({trackId}) belongs to
-// the recording that failed: it stays until that recording actually starts playing, the failed recording
-// stops being the one Play would load, or a newer status replaces it. Its alert has the same lifetime.
-// S.statusSource names what the line currently shows ("audio" for a playback failure).
+// Two independent visible lines. #res-status shows the base status, which says what the rest of the page
+// describes: "search" (a search or its outcome), "idle" or "track" (the selected track is unavailable).
+// Only search text belongs to a query, and its alert (#alerter) lives exactly as long as a failed search
+// outcome is shown. #play-status shows a playback failure ({trackId}), which belongs to the recording that
+// failed: it stays, with its alert (#play-alerter), until that recording actually starts playing or stops
+// being the one Play would load. Search outcomes neither hide nor clear it, and it never hides them.
+// S.statusSource names what #res-status shows.
 const IDLE_STATUS = "Mark a phrase and press Find this theme.";
 const ST = { base: { kind: "", icon: "·", text: IDLE_STATUS, source: "idle" }, play: null };
 const PLAY_ERROR = { kind: "bad", icon: "⚠", text: "This recording is unavailable, so it cannot be played.", source: "audio" };
 function paintStatus() {
-  const s = ST.play ? PLAY_ERROR : ST.base, el = $("res-status");
+  const s = ST.base, el = $("res-status");
   el.dataset.kind = s.kind; el.querySelector(".icon").textContent = s.icon; el.querySelector(".text").textContent = s.text; S.statusSource = s.source;
+  const pe = $("play-status");
+  pe.hidden = !ST.play; pe.dataset.kind = PLAY_ERROR.kind; pe.querySelector(".icon").textContent = PLAY_ERROR.icon;
+  pe.querySelector(".text").textContent = ST.play ? PLAY_ERROR.text : "";
 }
-// A new base status is newer than any playback failure, so it replaces it (and its alert).
-function setStatus(kind, icon, text, source = "search") { ST.base = { kind, icon, text, source }; if (ST.play) { ST.play = null; clearAlert("playback"); } paintStatus(); }
-// Replace only the base, keeping a playback failure that is still true for the active recording.
-function setBaseStatus(kind, icon, text, source) { ST.base = { kind, icon, text, source }; paintStatus(); }
+// Replace the base status. A playback failure that is still true for the active recording is kept.
+function setStatus(kind, icon, text, source = "search") { ST.base = { kind, icon, text, source }; paintStatus(); }
 function showPlaybackError(trackId) { ST.play = { trackId }; paintStatus(); alertMsg("Playback unavailable for this recording.", "playback"); }
 function clearPlaybackError(trackId) {
   if (!ST.play || (trackId !== undefined && ST.play.trackId !== trackId)) return;
@@ -351,7 +355,7 @@ function invalidateQuery() {
   const shown = S.result !== null || ST.base.source === "search";
   S.selVersion++;
   clearOutcome();
-  if (ST.base.source === "search") setBaseStatus("", "·", IDLE_STATUS, "idle");
+  if (ST.base.source === "search") setStatus("", "·", IDLE_STATUS, "idle");
   exitCompare();
   if (shown || pending) { silence(); clearAlert("search"); }
 }

@@ -305,6 +305,9 @@ def main() -> int:
             rec = [c for n, c in byname.items() if n.startswith("playback recovery:")]
             gate("playback recovery: a failed Play keeps its status and alert until the same recording plays audibly, then restores the search status; newer search errors and obsolete retries are untouched (browser)",
                  len(rec) == 6 and all(c["ok"] for c in rec), checks=rec, count=len(rec))
+            own = [c for n, c in byname.items() if n.startswith("alert ownership:")]
+            gate("alert ownership: search and playback errors keep separate visible lines and alert regions in both failure orders; each clears only on its own recovery, reset or cancellation; V6 repro (browser)",
+                 len(own) == 4 and all(c["ok"] for c in own), checks=own, count=len(own))
             gate("real-browser journey (keyboard, A/B phase, loop, touch, mobile, states, recording)", br.returncode == 0 and res.get("ok"),
                  failed=failed, checks=len(res.get("checks", [])))
     finally:

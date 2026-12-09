@@ -88,6 +88,7 @@
   <section id="results" class="card results" aria-labelledby="res-h" aria-busy="false" tabindex="-1">
     <h2 id="res-h" tabindex="-1">Matches</h2>
     <div id="res-status" class="status"><span class="icon" aria-hidden="true">·</span><span class="text">Mark a phrase and press Find this theme.</span></div>
+    <div id="play-status" class="status" data-kind="bad" hidden><span class="icon" aria-hidden="true">⚠</span><span class="text"></span></div>
     <div id="res-actions" class="actions"></div>
     <ol id="matches" class="matches"></ol>
     <details id="closest" class="closest" hidden>
@@ -115,6 +116,7 @@
 
 <div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="alerter" class="sr-only" role="alert" aria-atomic="true"></div>
+<div id="play-alerter" class="sr-only" role="alert" aria-atomic="true"></div>
 <script type="module" src="/app.js"></script>
 </body>
 </html>
