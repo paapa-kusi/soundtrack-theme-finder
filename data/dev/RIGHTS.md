@@ -5,8 +5,10 @@
 | Composition | Original. Every note is in `theme_finder/library.py`, written for this project by the B1 builder agent (claude-sonnet-5-5) on 2026-12-09. No existing melody was transcribed or adapted. |
 | Recording | Deterministic numpy synthesis (`theme_finder/synth.py`, `stf-synth-1`). No samples, SoundFonts, loops or third-party recordings. |
 | Synthesis inputs | None beyond the code. Instruments are additive sine partials with envelopes; drums are a pitch-swept sine and differenced noise. |
-| License | CC0-1.0 for composition and recording, intended by the project. Paapa should confirm this dedication before any public release. |
-| Allowed uses | training, eval, redistribution, public playback and derivatives are all marked `true` in `manifest.jsonl`. |
+| Granted now | Local demo use of original project material (`project-original-local-demo`), as the build brief authorizes for development material. |
+| Pending | Public CC0-1.0 dedication of composition and recording (`intended_public_license`, `public_dedication_status: pending_owner_confirmation`). Paapa has not confirmed it. Nothing here is cleared for public release. |
+| Allowed uses | `local_demo_playback`, `eval`, `training` and `derivatives` are `true`. `public_playback` and `redistribution` are `false` until the dedication is confirmed, and the validator rejects entries that claim them earlier. |
+| Opening selection | `featured_phrase` holds the first statement of each melody, read from the score. The UI uses it as the starting selection. Search never reads it. |
 | Source tier | `score_derived_render` for every track. There are no independent human recordings. |
 | Split | `dev_val` (development only). The frozen evaluation set is held elsewhere and was never accessed by B1. |
 | Labels | `annotations.jsonl` spans come from the score grid (`original_symbolic_exact`). They are single-reviewed by the builder. No second annotator. |

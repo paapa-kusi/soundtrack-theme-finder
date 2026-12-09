@@ -33,17 +33,84 @@ async function tabTo(page, id, max = 25) {
 async function find(page) { const seq = (await st(page)).searchSeq + 1; await page.click("#find"); await waitResult(page, seq); return st(page); }
 
 const browser = await chromium.launch();
+// Test-only audio capture: everything the page connects to its AudioContext destination is also
+// recorded through MediaRecorder, so the capture carries the browser's real Web Audio output.
+const AUDIO_TAP = `(() => {
+  const orig = AudioNode.prototype.connect;
+  window.__tap = { chunks: [], startedAt: null };
+  AudioNode.prototype.connect = function (dest, ...rest) {
+    const r = orig.call(this, dest, ...rest);
+    if (dest instanceof AudioDestinationNode) {
+      const ctx = dest.context;
+      if (!ctx.__tapDest) {
+        ctx.__tapDest = ctx.createMediaStreamDestination();
+        const rec = new MediaRecorder(ctx.__tapDest.stream, { mimeType: "audio/webm;codecs=opus" });
+        rec.ondataavailable = (e) => { if (e.data.size) window.__tap.chunks.push(e.data); };
+        rec.start(250); window.__tap.rec = rec; window.__tap.startedAt = performance.now();
+      }
+      orig.call(this, ctx.__tapDest);
+    }
+    return r;
+  };
+  window.__tapDump = async () => {
+    const t = window.__tap; if (!t.rec) return null;
+    await new Promise((res) => { t.rec.onstop = res; t.rec.stop(); });
+    const buf = new Uint8Array(await new Blob(t.chunks, { type: "audio/webm" }).arrayBuffer());
+    let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    return { b64: btoa(bin), startedAtMs: t.startedAt };
+  };
+})();`;
 const videoDir = path.join(OUT, "video-raw");
 const errors = [];
 
 // ---------------- Desktop journey, recorded ----------------
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, recordVideo: { dir: videoDir, size: { width: 1280, height: 860 } } });
+await ctx.addInitScript(AUDIO_TAP);
 const page = await ctx.newPage();
 page.on("pageerror", (e) => errors.push(String(e)));
+const pageT0 = Date.now();
 await page.goto(URLS.main);
 await page.waitForFunction(() => /ready/.test(document.querySelector("#index-status").textContent));
 let s = await st(page);
 check("no autoplay on load", !s.playing && s.ctxState === "none", { playing: s.playing, ctx: s.ctxState });
+const bossAnn = ANN.filter((a) => a.track_id === "lantern_boss").map((a) => a.start_sec);
+const onsetOf = (r) => (r && r.first ? Math.min(...bossAnn.map((a) => Math.abs(a - r.first.start_sec))) : null);
+
+// Fresh listener: the very first click on Find, with the opening selection untouched.
+const opening = { track: s.trackId, span: s.span, source: s.spanSource, cue: await page.locator("#span-len").textContent() };
+await sleep(600);
+let seq = s.searchSeq + 1;
+await page.click("#find");
+await waitResult(page, seq);
+s = await st(page);
+const freshActions = await page.locator("#res-actions button").allTextContents();
+const freshOk = s.result.status === "matched"
+  ? s.result.first.track_id === "lantern_boss" && onsetOf(s.result) <= 1.0
+  : s.result.status === "no_reliable_match" && freshActions.length > 0;
+check("first fresh click on the untouched opening selection returns the labeled arrangement or abstains with a widening path",
+  freshOk && s.result.first?.track_id !== "harbor_lookalike" && opening.source === "featured",
+  { opening, status: s.result.status, first: s.result.first?.track_id, start: s.result.first?.start_sec, strength: s.result.first?.strength, onset_error_s: onsetOf(s.result), actions: freshActions });
+await sleep(1200);
+
+// Former opening crop (0-6 s, mostly the shared chord intro): the decoy must be rejected in the UI too.
+await typeSpan(page, 0, 6);
+s = await find(page);
+const crop = s.result;
+const cropText = await statusText(page);
+const cropActions = await page.locator("#res-actions button").allTextContents();
+const cropClosest = await page.locator("#closest-list").textContent();
+check("mixed 0-6 s crop: Harbor Lights is not admitted; explicit no-match with raw scores and a selection path",
+  crop.first?.track_id !== "harbor_lookalike" && (crop.status === "no_reliable_match" ? /No reliable match/.test(cropText) && cropActions.some((x) => /first phrase/.test(x)) : crop.first?.track_id === "lantern_boss")
+  && /Harbor Lights .*similarity 0\.\d+ \(below/.test(cropClosest),
+  { status: crop.status, first: crop.first?.track_id, text: cropText, actions: cropActions, closest: cropClosest });
+await page.screenshot({ path: path.join(OUT, "screens", "desktop-mixed-crop-no-match.png"), fullPage: true });
+await sleep(1500);
+seq = (await st(page)).searchSeq + 1;
+await page.locator("#res-actions button", { hasText: "first phrase" }).click();
+await waitResult(page, seq);
+s = await st(page);
+check("selection path from the abstention reaches the labeled return", s.result.status === "matched" && s.result.first.track_id === "lantern_boss", { status: s.result.status, req: s.result.req });
+await sleep(1200);
 
 // Keyboard-only span selection and search.
 await selectTrack(page, "lantern_piano");
@@ -52,12 +119,11 @@ check("keyboard reaches Find by Tab", await tabTo(page, "find"));
 const focusOutline = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
 check("focus is visible on Find", focusOutline !== "none", { outline: focusOutline });
 const t0 = Date.now();
-let seq = (await st(page)).searchSeq + 1;
+seq = (await st(page)).searchSeq + 1;
 await page.keyboard.press("Enter");
 await waitResult(page, seq);
 const clickToResult = Date.now() - t0;
 s = await st(page);
-const bossAnn = ANN.filter((a) => a.track_id === "lantern_boss").map((a) => a.start_sec);
 const onsetErr = s.result.first ? Math.min(...bossAnn.map((a) => Math.abs(a - s.result.first.start_sec))) : null;
 check("known cross-track return: first admitted is the boss arrangement within 1 s", s.result.status === "matched" && s.result.first.track_id === "lantern_boss" && onsetErr <= 1.0,
   { status: s.result.status, first: s.result.first?.track_id, start: s.result.first?.start_sec, onset_error_s: onsetErr, key_shift: s.result.first?.key_shift_semitones, tempo_ratio: s.result.first?.tempo_ratio, click_to_result_ms: clickToResult });
@@ -146,11 +212,37 @@ const unnamed = await page.evaluate(() => [...document.querySelectorAll("button,
 }).map((el) => el.outerHTML.slice(0, 80)));
 check("all visible controls have accessible names", unnamed.length === 0, { unnamed });
 check("polite live region and alert region exist", await page.locator("[aria-live=polite]#announcer").count() === 1 && await page.locator("[role=alert]#alerter").count() === 1);
+const rightsNote = await page.locator("#rights-note").textContent();
+const credit = await page.locator("#track-credit").textContent();
+check("rights wording separates local demo use from the pending public CC0 dedication",
+  /locally/.test(rightsNote) && /pending owner confirmation/.test(rightsNote) && /pending/.test(credit) && !/\(CC0-1\.0\)/.test(rightsNote), { rightsNote, credit });
+const tap = await page.evaluate(() => window.__tapDump());
+const navStartWall = await page.evaluate(() => performance.timeOrigin);
 await ctx.close();
 const vids = fs.existsSync(videoDir) ? fs.readdirSync(videoDir).filter((f) => f.endsWith(".webm")) : [];
-if (vids.length) { fs.copyFileSync(path.join(videoDir, vids[0]), path.join(OUT, "interaction.webm")); }
+if (vids.length) { fs.copyFileSync(path.join(videoDir, vids[0]), path.join(OUT, "interaction-video.webm")); }
 fs.rmSync(videoDir, { recursive: true, force: true });
-check("interaction recording saved", fs.existsSync(path.join(OUT, "interaction.webm")));
+let audioInfo = { captured: false };
+if (tap) {
+  fs.writeFileSync(path.join(OUT, "interaction-audio.webm"), Buffer.from(tap.b64, "base64"));
+  // audio starts when the page first connects to its destination; video starts at context creation (about pageT0)
+  const offset = Math.max(0, (navStartWall + tap.startedAtMs - pageT0) / 1000);
+  audioInfo = { captured: true, bytes: Buffer.from(tap.b64, "base64").length, offset_s: Math.round(offset * 100) / 100, offset_note: "approximate: video clock starts at context creation, audio at the first Web Audio connection" };
+  try {
+    const { execFileSync } = await import("node:child_process");
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(OUT, "interaction-video.webm"), "-itsoffset", String(offset), "-i", path.join(OUT, "interaction-audio.webm"),
+      "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "copy", path.join(OUT, "interaction.webm")]);
+    const { spawnSync } = await import("node:child_process");
+    const vd = spawnSync("ffmpeg", ["-hide_banner", "-i", path.join(OUT, "interaction-audio.webm"), "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8" });
+    audioInfo.volumedetect = vd.stderr;
+  } catch (e) { audioInfo.mux_error = String(e).slice(0, 300); audioInfo.volumedetect = String(e.stderr || "").slice(-600); }
+  const m = /mean_volume: (-?[\d.]+) dB[\s\S]*max_volume: (-?[\d.]+) dB/.exec(audioInfo.volumedetect || "");
+  audioInfo.mean_volume_db = m ? Number(m[1]) : null; audioInfo.max_volume_db = m ? Number(m[2]) : null;
+  delete audioInfo.volumedetect;
+}
+if (!fs.existsSync(path.join(OUT, "interaction.webm")) && fs.existsSync(path.join(OUT, "interaction-video.webm"))) fs.copyFileSync(path.join(OUT, "interaction-video.webm"), path.join(OUT, "interaction.webm"));
+check("interaction recording saved (span, search, mixed-crop no-match, A/B)", fs.existsSync(path.join(OUT, "interaction.webm")));
+check("recording carries the browser's Web Audio output (non-silent)", audioInfo.captured && audioInfo.mean_volume_db !== null && audioInfo.mean_volume_db > -60, audioInfo);
 
 // ---------------- Mobile journey with touch ----------------
 const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
@@ -232,9 +324,9 @@ check("failure and empty messages are distinct", new Set(vals).size === vals.len
 check("no page errors", errors.length === 0, { errors });
 
 await browser.close();
-const out = { ok: checks.every((c) => c.ok), checks, browser: "chromium (Playwright 1.65.2, headless)",
+const out = { ok: checks.every((c) => c.ok), checks, audio: audioInfo, browser: "chromium (Playwright 1.65.2, headless)",
   notes: ["Audio plays through Chromium's headless audio sink; timing comes from AudioContext.currentTime.",
-          "The recording is video only. Playwright does not capture audio.",
+          "interaction.webm muxes Playwright's video with a MediaRecorder capture of the page's Web Audio destination (test-only instrumentation). It proves the audio graph output, not speaker output; A/V offset is approximate.",
           "axe-core was not run (not installed); accessibility checks here are named controls, live regions, focus outline and keyboard flow."] };
 fs.writeFileSync(path.join(OUT, "e2e-results.json"), JSON.stringify(out, null, 1));
 process.exit(out.ok ? 0 : 1);

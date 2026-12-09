@@ -129,6 +129,12 @@ def _search(index: Index, req: SearchRequest, config: dict) -> dict:
             unavailable.append({"track_id": tid, "why": r.reason})
         elif not req.include_duplicates and r.dup_group == q.dup_group:
             excluded.append({"track_id": tid, "why": "duplicate or near-duplicate of the query recording"})
+        elif not req.include_duplicates and r.dup_group != tid:
+            # Collapse every other duplicate group to its canonical recording (the earliest catalog
+            # entry of the audio-derived group) before scoring, so re-releases and remasters never
+            # enter the eligible ranking. Distinct arrangements are their own groups and stay eligible.
+            excluded.append({"track_id": tid, "why": f"duplicate or near-duplicate of {r.dup_group}; searched once as {r.dup_group}",
+                             "canonical": r.dup_group})
         else:
             eligible.append(r)
 
@@ -165,14 +171,18 @@ def _search(index: Index, req: SearchRequest, config: dict) -> dict:
         c["gate_failures"] = fails
         c["admitted"] = not fails
         c["strength"] = ("strong" if c["similarity"] >= config["tau_strong"] else "possible") if c["admitted"] else "below_threshold"
+    copies: dict[str, list] = {}
+    for e in excluded:
+        if "canonical" in e:
+            copies.setdefault(e["canonical"], []).append(e["track_id"])
     matches, seen = [], {}
-    for c in cands:  # show one playable row per duplicate group; list the copies on it
+    for c in cands:  # one playable row per duplicate group; copies are listed, never ranked
         if not c["admitted"]:
             continue
-        if c["dup_group"] in seen:
+        if c["dup_group"] in seen:  # only reachable with include_duplicates
             seen[c["dup_group"]]["duplicates"].append(c["track_id"])
             continue
-        row = dict(c, duplicates=[])
+        row = dict(c, duplicates=list(copies.get(c["track_id"], [])))
         seen[c["dup_group"]] = row
         matches.append(row)
     matches = matches[: req.max_results]

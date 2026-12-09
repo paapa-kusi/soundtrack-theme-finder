@@ -119,15 +119,29 @@ RIGHTS = {
     "source_url_or_origin": f"original:soundtrack-theme-finder/{SYNTH_VERSION}",
     "creator_composition": "Soundtrack Theme Finder project (original composition in theme_finder/library.py)",
     "creator_recording": "Soundtrack Theme Finder project (deterministic numpy render, theme_finder/synth.py)",
-    "composition_rights": "CC0-1.0",
-    "recording_rights": "CC0-1.0",
-    "synth_or_sample_rights": "original-pure-dsp-cc0",
-    "allowed_uses": {"training": True, "eval": True, "redistribution": True, "public_playback": True, "derivatives": True},
-    "attribution_text": "Original demo composition and synthetic render, CC0-1.0, Soundtrack Theme Finder.",
+    # What is granted today: original project material, used locally for this demo under docs/brief.md.
+    "composition_rights": "project-original-local-demo",
+    "recording_rights": "project-original-local-demo",
+    "synth_or_sample_rights": "original-pure-dsp-no-samples",
+    "rights_basis": "Original material written and rendered for this project; the build brief (docs/brief.md) authorizes original development material for the local demo.",
+    # What is NOT granted yet: the intended public CC0-1.0 dedication needs Paapa's confirmation.
+    "intended_public_license": "CC0-1.0",
+    "public_dedication_status": "pending_owner_confirmation",
+    "allowed_uses": {"local_demo_playback": True, "eval": True, "training": True, "derivatives": True,
+                     "redistribution": False, "public_playback": False},
+    "attribution_text": "Original demo composition and synthetic render by the Soundtrack Theme Finder project. Local demo use; public CC0-1.0 dedication pending owner confirmation.",
     "asset_version": "1.0.0",
-    "rights_verified_by": "b1-slice (builder; self-authored original material, single review)",
+    "rights_verified_by": "b1-slice (builder; self-authored original material, single review); public status corrected by b2-slice",
     "rights_verified_at": "2026-12-09",
 }
+
+# Catalog curation for the UI's opening selection: the first statement of each track's main melody,
+# read from the score above. Retrieval never reads it (theme_finder/search.py has no access to it).
+FEATURED = {
+    "lantern_piano": (2.857, 8.571), "lantern_piano_rerelease": (2.857, 8.571), "lantern_piano_remaster": (2.907, 8.621),
+    "lantern_boss": (4.0, 8.0), "harbor_lookalike": (2.857, 8.571), "ember_waltz": (1.364, 6.818), "clockwork_march": (2.4, 7.2),
+}
+FEATURED_BASIS = "first statement of the main melody, from the score (catalog curation for the opening selection; not used by search)"
 
 # track_id, title, family, role, near-dup group, instrumentation note
 TRACKS = [
@@ -196,6 +210,13 @@ def queries() -> list[dict]:
          "expected_outcome": "no_match", "expected_track_ids": [],
          "difficulty_slices": ["phrase_only_in_excluded_duplicates"],
          "negative_trap_track_ids": ["lantern_piano_rerelease", "lantern_piano_remaster"], "remove_track_ids": []},
+        # B2 hard negative (V1 review counterexample): the former UI opening crop, 0-6 s, is mostly the
+        # chord intro that Harbor Lights shares, plus the first half of the melody. Harbor must never be
+        # admitted. Lantern Siege may be admitted but is not required, so abstaining also passes.
+        {"query_id": "q08_mixed_intro_crop", "query_track_id": "lantern_piano", "start_sec": 0.0, "end_sec": 6.0,
+         "expected_outcome": "no_false_accept", "expected_track_ids": ["lantern_boss"],
+         "difficulty_slices": ["lookalike_decoy", "mixed_intro_and_theme", "former_default_selection"],
+         "negative_trap_track_ids": ["harbor_lookalike"], "remove_track_ids": []},
     ]
 
 
@@ -225,7 +246,9 @@ def build(out: Path) -> None:
                          "duration_sec": round(len(pcm) / 2 / SR, 3), "sample_rate_hz": SR,
                          "family_id": fam, "performer_or_pipeline_id": SYNTH_VERSION, "split": "dev_val",
                          "source_tier": "score_derived_render", "track_role": role, "instrumentation": inst,
-                         "near_dup_group_id": ndg, "content_sha256": sha256(data), "pcm_sha256": sha256(pcm), **RIGHTS})
+                         "near_dup_group_id": ndg, "content_sha256": sha256(data), "pcm_sha256": sha256(pcm),
+                         "featured_phrase": {"start_sec": FEATURED[tid][0], "end_sec": FEATURED[tid][1], "basis": FEATURED_BASIS},
+                         **RIGHTS})
     _jsonl(out / "manifest.jsonl", manifest)
     _jsonl(out / "annotations.jsonl", annotations())
     _jsonl(out / "queries.jsonl", queries())

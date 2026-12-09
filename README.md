@@ -9,25 +9,37 @@ The library is a small set of original synthetic renders. Nothing here claims pe
 
 ## Quick start
 
-Requires Python 3.11+ with numpy.
+Requires a Python 3.11+ interpreter that already has NumPy. Nothing is downloaded at run time. Check first:
+
+```sh
+python3 -c "import numpy; print(numpy.__version__)"
+```
+
+If that fails (for example `ModuleNotFoundError: numpy` with the macOS system Python), point `PATH` at an interpreter that has NumPy for these commands. On the build host that is the existing Anaconda install: `export PATH="/opt/anaconda3/bin:$PATH"`. Then:
 
 ```sh
 python3 -m theme_finder.server            # http://127.0.0.1:8765/  (loopback only)
 ```
 
-1. Pick a track. Lantern Walk is selected by default.
-2. Mark a phrase. Drag on the waveform (mouse or touch), type the start and end, use the ± buttons, or press `[` / `]` at the playhead. Try 2.9 to 8.6 s.
-3. Press **Find this theme**. The best match opens in the comparison panel at the aligned phrase.
+1. Lantern Walk is selected, with its opening phrase already marked: 2.9 to 8.6 s, the first statement of the melody. This comes from the catalog's `featured_phrase`, a curation field the search never reads. The note beside the times says where the selection came from.
+2. Press **Find this theme**. With the selection untouched, the first click returns Lantern Siege at 4.0 s. To pick your own phrase, drag on the waveform (mouse or touch), type the start and end, use the ± buttons, or press `[` / `]` at the playhead. If a phrase gets no reliable match, the result offers **Widen phrase**, **Use the melody's first phrase** and **Try another phrase**. For example, 0 to 6 s is mostly the chord intro that Harbor Lights shares, so it abstains.
+3. The best match The best match opens in the comparison panel at the aligned phrase.
 4. Press **Play**, then **Switch A/B** (`T`). Looping is on, and switching keeps your place in the phrase.
 
 Nothing plays until you press Play.
 
 ## Reproduce the evidence
 
+From a clean checkout of the candidate revision. Node and a cached Playwright Chromium must already be installed, and `npm install --offline` only resolves from the local npm cache. `ffmpeg` is optional. When it is present, the recording gets the page's Web Audio output muxed in.
+
 ```sh
-npm install --offline     # dev only: Playwright for the browser check (ADR 0002)
-python3 ops/demo_acceptance.py --evidence-dir artifacts/vertical-slice
+export PATH="/opt/anaconda3/bin:$PATH"     # only if the default python3 lacks NumPy (see Quick start)
+git status --porcelain                     # must print nothing for a pinned run
+npm install --offline                      # dev only: Playwright for the browser check (ADR 0002)
+python3 ops/demo_acceptance.py --evidence-dir "$(mktemp -d)/stf-evidence"
 ```
+
+Write evidence outside the tracked tree so the pinned candidate stays clean. `evidence.json` records `candidate_revision`, `dirty`, and `python_executable`. The tracked `artifacts/vertical-slice/` directory holds the B1 evidence pinned to `e0ce837`. It predates the B2 fixes and is kept for history only. Current evidence is produced by the command above and registered on the crew ledger.
 
 The runner exits non-zero if any gate fails. It writes `artifacts/vertical-slice/evidence.json` with the revision, dirty state, environment, catalog, config hashes and every command it ran. Other outputs:
 
@@ -37,7 +49,7 @@ The runner exits non-zero if any gate fails. It writes `artifacts/vertical-slice
 | Scores per query | `artifacts/vertical-slice/scores.json` |
 | Cold and warm latency | `artifacts/vertical-slice/latency.json` |
 | Browser checks | `artifacts/vertical-slice/e2e-results.json` |
-| Short interaction recording (video only, no audio) | `artifacts/vertical-slice/interaction.webm` |
+| Short interaction recording: opening selection and first search, the 0 to 6 s no-match, the suggested-phrase recovery, and A/B playback. The video comes from Playwright, and the audio track is a MediaRecorder capture of the page's Web Audio output (`interaction-audio.webm`). This shows the browser's audio graph output, not what came out of a speaker. | `artifacts/vertical-slice/interaction.webm` |
 | Screenshots: desktop, mobile, and the empty, indexing, unavailable and failed states | `artifacts/vertical-slice/screens/` |
 
 Individual tools:
@@ -52,7 +64,12 @@ python3 -m unittest discover -s tests
 
 ## Results on the development library
 
-These are from the acceptance run on commit `e0ce837` (clean tree). That commit's evidence is in `artifacts/vertical-slice/evidence.json`. They are case-level evidence on 7 queries, and the threshold was calibrated on the same queries.
+The table below is from the B1 acceptance run on commit `e0ce837`. B2 changes it in three ways. The receipt for each B2 change comes from the runner, not from this file.
+- **Reverse query.** Duplicate groups now collapse to their canonical recording (the earliest catalog entry of the audio-derived group) before scoring. Boss → piano now ranks only `lantern_piano`, at 0.8864. The re-release and the remaster are listed as excluded copies and never enter the eligible ranking.
+- **New hard negative.** `q08_mixed_intro_crop` (Lantern Walk 0 to 6 s) is the former opening selection. Harbor Lights scores 0.8701 there and must not be admitted.
+- **Recalibrated threshold.** Calibration ran again on the 8 development queries with q08 included. `tau_abs` moved from 0.8605 to **0.877**, the midpoint of max negative 0.8701 and min positive 0.8839. The gap is only 0.0138, so this is a narrow development threshold calibrated on the same cases it is checked against. It is not a held-out estimate. Raw scores and rejected candidates stay visible in the predictions and in the app's "closest candidates" list.
+
+They are case-level evidence on a tiny development set.
 
 | Query | What changes | Outcome |
 |---|---|---|
@@ -63,7 +80,7 @@ These are from the acceptance run on commit `e0ce837` (clean tree). That commit'
 | Waltz and march | Genuine no-match | No reliable match |
 | Bridge that exists only in duplicates | Exclusion check | No reliable match. Duplicates are excluded by default. |
 
-Joint passage Hit@1 at IoU 0.5 is 2/2, with 0/5 false accepts. Admission threshold `tau_abs` = 0.8605. The lowest true match scored 0.884 and the highest non-match 0.837 (`data/dev/retrieval_config.json`).
+B1: joint passage Hit@1 at IoU 0.5 was 2/2 with 0/5 false accepts at `tau_abs` 0.8605. B2 config: `tau_abs` 0.877, lowest true match 0.8839, highest non-match 0.8701 (`data/dev/retrieval_config.json`).
 
 Latency on the build host (Intel x86_64 Mac, 16 logical CPUs, Python 3.13.5, single process, 7 tracks):
 - Warm `search()`: p50 134 ms, p95 187 ms (n = 70).
@@ -96,7 +113,7 @@ Design records: [ADR 0001](docs/adr/0001-numpy-only-runtime.md) (no new runtime 
 
 ## Rights
 
-Every recording is an original composition rendered by code in this repo. CC0-1.0 is intended and still needs Paapa's confirmation before any release. See [data/dev/RIGHTS.md](data/dev/RIGHTS.md). Any manifest entry with unknown rights, missing fields or mismatched bytes is rejected. The track is then shown as unavailable, cannot be played, and is never returned as a match.
+Every recording is an original composition rendered by code in this repo. What is granted today is **local demo use** of original project material, which the build brief authorizes. In the manifest that is `composition_rights`/`recording_rights` = `project-original-local-demo` and `allowed_uses.local_demo_playback` = true. A **public CC0-1.0 dedication** is recorded separately as `intended_public_license` with `public_dedication_status: pending_owner_confirmation`. Until Paapa confirms it, `public_playback` and `redistribution` stay `false`. The validator rejects any entry that claims them without a confirmed public license. See [data/dev/RIGHTS.md](data/dev/RIGHTS.md). Any manifest entry with unknown rights, missing fields or mismatched bytes is rejected. The track is then shown as unavailable, cannot be played, and is never returned as a match.
 
 ## Limitations
 

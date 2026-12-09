@@ -68,8 +68,12 @@ function selectTrack(id, user) {
   const t = track(id); if (!t) return;
   stop();
   S.trackId = id; S.mode = "single"; S.active = "A"; S.pos = 0;
-  S.sides = { A: { trackId: id, start: 0, end: Math.min(DEFAULT_SPAN, t.duration_sec || DEFAULT_SPAN), title: t.title }, B: null };
+  // Opening selection: the catalog's featured phrase (first statement of the melody) when it has one,
+  // otherwise the first few seconds. The search itself never sees where the selection came from.
+  const fp = suggested(t);
+  S.sides = { A: { trackId: id, start: fp ? fp.start : 0, end: fp ? fp.end : Math.min(DEFAULT_SPAN, t.duration_sec || DEFAULT_SPAN), title: t.title }, B: null };
   S.span = { start: S.sides.A.start, end: S.sides.A.end };
+  S.spanSource = fp ? "featured" : "default";
   S.selVersion++;
   $("compare").hidden = true;
   document.querySelectorAll(".track").forEach((b) => b.setAttribute("aria-current", String(b.dataset.track === id)));
@@ -78,17 +82,26 @@ function selectTrack(id, user) {
   if (user) announce(`Selected ${t.title}.`);
 }
 
+function suggested(t) {
+  const f = t && t.featured_phrase;
+  if (!f || !(f.end_sec > f.start_sec)) return null;
+  return { start: Math.round(f.start_sec * 10) / 10, end: Math.round(f.end_sec * 10) / 10 };
+}
+function rightsText(t) {
+  const pending = t.public_status && t.public_status !== "confirmed";
+  return pending ? `Original, local demo use · public ${t.public_license || "license"} dedication pending owner confirmation` : t.license;
+}
 function renderTrack() {
   const t = track(S.trackId); if (!t) return;
   $("track-title").textContent = t.title;
-  $("track-credit").textContent = `${t.attribution} · ${t.source_tier.replaceAll("_", " ")} · ${t.license}`;
+  $("track-credit").textContent = `${t.source_tier.replaceAll("_", " ")} · ${rightsText(t)}`;
   $("dur").textContent = fmt(t.duration_sec);
   $("start").max = $("end").max = t.duration_sec;
   const ready = t.status === "indexed";
   $("play").disabled = t.status === "unavailable";
   $("find").disabled = !ready || S.state === "empty";
   $("find-note").textContent = ready
-    ? "Searches every other ready track. Excludes this recording and its duplicates."
+    ? "Searches every other ready track once. Excludes this recording and its copies; other re-releases are searched once, as their original."
     : t.status === "unavailable" ? "Unavailable recordings cannot be searched." : "This track is still being prepared for search.";
   renderSpan(); drawWave();
 }
@@ -111,7 +124,12 @@ function renderSpan() {
   $("sel").style.width = `${((S.span.end - S.span.start) / d) * 100}%`;
   if (document.activeElement !== $("start")) $("start").value = S.span.start.toFixed(1);
   if (document.activeElement !== $("end")) $("end").value = S.span.end.toFixed(1);
-  $("span-len").textContent = `${fmt(S.span.start)} to ${fmt(S.span.end)} (${(S.span.end - S.span.start).toFixed(1)} s)`;
+  const fp = suggested(track(S.trackId));
+  const onFeatured = fp && Math.abs(fp.start - S.span.start) < 0.05 && Math.abs(fp.end - S.span.end) < 0.05;
+  const cue = onFeatured ? "Starting phrase: the first statement of this track's melody. Drag the waveform or type times to choose another."
+    : S.spanSource === "default" ? "Starting phrase: the first seconds of the track. Drag the waveform or type times to mark the melody you want."
+    : "Your phrase.";
+  $("span-len").textContent = `${fmt(S.span.start)} to ${fmt(S.span.end)} (${(S.span.end - S.span.start).toFixed(1)} s). ${cue}`;
   if (S.mode === "single") { S.sides.A.start = S.span.start; S.sides.A.end = S.span.end; }
 }
 function setSpan(start, end, why) {
@@ -123,7 +141,7 @@ function setSpan(start, end, why) {
   let clamped = false;
   if (b - a < MIN_SPAN) { b = Math.min(d, a + MIN_SPAN); a = Math.max(0, b - MIN_SPAN); clamped = true; }
   if (b - a > MAX_SPAN) { b = a + MAX_SPAN; clamped = true; }
-  S.span = { start: Math.round(a * 10) / 10, end: Math.round(b * 10) / 10 };
+  S.span = { start: Math.round(a * 10) / 10, end: Math.round(b * 10) / 10 }; S.spanSource = "user";
   S.selVersion++;
   if (S.mode === "compare") exitCompare();
   renderSpan();
@@ -138,7 +156,7 @@ function wavePointer() {
   el.addEventListener("pointermove", (e) => {
     if (anchor === null) return;
     if (Math.abs(e.clientX - startX) > 4) moved = true;
-    if (moved) { const s = toSec(e.clientX); S.span = { start: Math.min(anchor, s), end: Math.max(anchor, s) }; renderSpan(); }
+    if (moved) { const s = toSec(e.clientX); S.span = { start: Math.min(anchor, s), end: Math.max(anchor, s) }; S.spanSource = "user"; renderSpan(); }
   });
   const up = (e) => {
     if (anchor === null) return;
@@ -305,6 +323,9 @@ function renderResult(req, res) {
     if (res.status === "unavailable") text = `${res.message} Reason: ${res.reason}.`;
     setStatus(kind, icon, text);
     if (["no_reliable_match", "query_too_short_or_ambiguous"].includes(res.status)) addAction("Widen phrase by 2 s each side", () => { setSpan(S.span.start - 2, S.span.end + 2, "widen"); find(); });
+    const fp = suggested(track(S.trackId));
+    if (fp && ["no_reliable_match", "query_too_short_or_ambiguous"].includes(res.status) && (Math.abs(fp.start - S.span.start) > 0.05 || Math.abs(fp.end - S.span.end) > 0.05))
+      addAction(`Use the melody's first phrase (${fmt(fp.start)} to ${fmt(fp.end)})`, () => { setSpan(fp.start, fp.end, "suggested"); find(); });
     if (res.status === "no_reliable_match") addAction("Try another phrase", () => { $("start").focus(); });
     if (["failed", "indexing"].includes(res.status)) addAction(res.status === "failed" ? "Retry search" : "Check again", find);
     if (res.status === "failed") alertMsg(text); else announce(text);
@@ -382,7 +403,7 @@ function wire() {
 
 // Test hook for the browser acceptance suite (read-only view of playback state).
 window.__stf = {
-  state: () => ({ mode: S.mode, active: S.active, playing: S.playing, loop: S.loop, position: currentPos(),
+  state: () => ({ trackId: S.trackId, spanSource: S.spanSource, mode: S.mode, active: S.active, playing: S.playing, loop: S.loop, position: currentPos(),
     phase: S.sides[S.active] ? phaseOf(S.sides[S.active], currentPos()) : null, sides: JSON.parse(JSON.stringify(S.sides)),
     span: { ...S.span }, ctxState: A.ctx ? A.ctx.state : "none", ctxTime: A.ctx ? A.ctx.currentTime : 0,
     result: S.result ? { status: S.result.res.status, req: S.result.req, first: S.result.res.matches?.[0] || null } : null,

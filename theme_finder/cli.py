@@ -73,7 +73,11 @@ def score(preds: list[dict], queries: list[dict], annotations: list[dict]) -> di
                "first_iou": round(max([iou(m[0]["start_sec"], m[0]["end_sec"], a["start_sec"], a["end_sec"]) for a in spans if a["track_id"] == m[0]["track_id"]] or [0.0]), 3) if m else None,
                "eligible_ranks": {c["track_id"]: c["rank"] for c in r["candidates"]},
                "expected_eligible_ranks": [c["rank"] for c in r["candidates"] if c["track_id"] in q["expected_track_ids"]]}
-        if q["expected_outcome"] == "match":
+        if q["expected_outcome"] == "no_false_accept":  # admitting nothing or only an expected track passes
+            n_neg += 1
+            fa += any(c["track_id"] not in q["expected_track_ids"] for c in m)
+            row["pass"] = r["status"] in ("matched", "no_reliable_match") and all(c["track_id"] in q["expected_track_ids"] for c in m)
+        elif q["expected_outcome"] == "match":
             n_match += 1
             hits1 += bool(m and ok(m[0]))
             hits3 += any(ok(c) for c in m[:3])
@@ -111,7 +115,10 @@ def cmd_calibrate(a) -> int:
     pos, neg = [], []
     for p, q in zip(preds, queries):
         for c in p["result"]["candidates"]:
-            (pos if c["track_id"] in q["expected_track_ids"] else neg).append(c["similarity"])
+            if c["track_id"] not in q["expected_track_ids"]:
+                neg.append(c["similarity"])
+            elif q["expected_outcome"] == "match":  # partial crops are not positives
+                pos.append(c["similarity"])
     lo, hi = max(neg), min(pos)
     if hi <= lo:
         print(f"calibration failed: positives ({hi}) do not separate from negatives ({lo})", file=sys.stderr)
@@ -122,7 +129,8 @@ def cmd_calibrate(a) -> int:
     cfg["calibration"] = {"method": "midpoint between the highest non-matching and lowest matching candidate similarity",
                           "queries": len(queries), "positive_candidates": len(pos), "negative_candidates": len(neg),
                           "min_positive": hi, "max_negative": lo, "feature_version": F.FEATURE_VERSION,
-                          "note": "Calibrated on the same 7 development queries it is checked against. Not a held-out estimate."}
+                          "note": f"Calibrated on the same {len(queries)} development queries it is checked against. Not a held-out estimate. "
+                                  f"Gap between max negative and min positive is {round(hi - lo, 4)}."}
     cfgp.write_text(json.dumps(cfg, indent=1) + "\n")
     print(json.dumps(cfg["calibration"], indent=1))
     return 0

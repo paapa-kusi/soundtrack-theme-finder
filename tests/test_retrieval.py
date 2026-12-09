@@ -122,7 +122,9 @@ class Provenance(unittest.TestCase):
         self.assertEqual(check_entry(e, DATA), (True, "ok"))
         self.assertFalse(check_entry(dict(e, recording_rights="unknown"), DATA)[0])
         self.assertFalse(check_entry(dict(e, content_sha256="0" * 64), DATA)[0])
-        self.assertFalse(check_entry(dict(e, allowed_uses=dict(e["allowed_uses"], public_playback=False)), DATA)[0])
+        self.assertFalse(check_entry(dict(e, allowed_uses=dict(e["allowed_uses"], local_demo_playback=False)), DATA)[0])
+        # a pending public dedication must not be presented as public permission
+        self.assertFalse(check_entry(dict(e, allowed_uses=dict(e["allowed_uses"], public_playback=True)), DATA)[0])
         self.assertFalse(check_entry(dict(e, audio_relpath="../../etc/passwd"), DATA)[0])
         self.assertFalse(check_entry({k: v for k, v in e.items() if k != "creator_recording"}, DATA)[0])
 
@@ -134,6 +136,40 @@ class Determinism(unittest.TestCase):
         b = search(idx, SearchRequest("lantern_piano", 2.857, 8.571), CFG)
         a.pop("elapsed_ms"), b.pop("elapsed_ms")
         self.assertEqual(a, b)
+
+
+
+class DevRegressions(unittest.TestCase):
+    """B2 regressions from the V1 review, on the development library only."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.idx = Index(DATA / "manifest.jsonl", DATA, None).build()
+
+    def test_reverse_eligibility_collapses_copies_before_scoring(self):
+        r = search(self.idx, SearchRequest("lantern_boss", 4.0, 8.0), CFG)
+        elig = [c["track_id"] for c in r["candidates"]]
+        self.assertIn("lantern_piano", elig)  # canonical original may match
+        self.assertFalse({"lantern_piano_rerelease", "lantern_piano_remaster"} & set(elig))
+        self.assertEqual(r["matches"][0]["track_id"], "lantern_piano")
+        self.assertEqual(sorted(r["matches"][0]["duplicates"]), ["lantern_piano_remaster", "lantern_piano_rerelease"])
+
+    def test_query_copies_never_eligible_and_arrangements_stay_searchable(self):
+        for q in ("lantern_piano", "lantern_piano_remaster", "lantern_piano_rerelease"):
+            r = search(self.idx, SearchRequest(q, 2.9, 8.6), CFG)
+            elig = {c["track_id"] for c in r["candidates"]}
+            self.assertFalse(elig & {"lantern_piano", "lantern_piano_remaster", "lantern_piano_rerelease"}, q)
+            self.assertIn("lantern_boss", elig, q)
+
+    def test_include_duplicates_opt_in_still_ranks_copies(self):
+        r = search(self.idx, SearchRequest("lantern_boss", 4.0, 8.0, include_duplicates=True), CFG)
+        self.assertTrue({"lantern_piano_rerelease", "lantern_piano_remaster"} <= {c["track_id"] for c in r["candidates"]})
+
+    def test_mixed_intro_crop_rejects_decoy(self):
+        r = search(self.idx, SearchRequest("lantern_piano", 0.0, 6.0), CFG)
+        harbor = [c for c in r["candidates"] if c["track_id"] == "harbor_lookalike"]
+        self.assertTrue(harbor and not harbor[0]["admitted"])
+        self.assertNotIn("harbor_lookalike", [m["track_id"] for m in r["matches"]])
 
 
 if __name__ == "__main__":

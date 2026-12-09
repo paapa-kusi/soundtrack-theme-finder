@@ -114,11 +114,19 @@ def main() -> int:
         rows[1]["content_sha256"] = "0" * 64           # mismatched bytes
         rows[2]["composition_rights"] = "unknown"       # unknown rights
         dropped = rows.pop(3)                           # audio with no manifest entry
+        rows[4]["allowed_uses"] = dict(rows[4]["allowed_uses"], public_playback=True, redistribution=True)  # overclaim
         (bad / "manifest.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
         brep = validate(bad / "manifest.jsonl", bad)
         gate("provenance: mismatched hash, unknown rights and unlisted audio are rejected",
              not brep["ok"] and not brep["entries"][rows[1]["track_id"]]["ok"] and not brep["entries"][rows[2]["track_id"]]["ok"]
              and Path(dropped["audio_relpath"]).name in brep["unlisted_audio"], report=brep)
+        gate("provenance: public playback or redistribution claimed while the CC0 dedication is pending is rejected",
+             not brep["entries"][rows[4]["track_id"]]["ok"], reason=brep["entries"][rows[4]["track_id"]]["reason"])
+        man = [json.loads(x) for x in (DATA / "manifest.jsonl").read_text().splitlines()]
+        gate("rights declarations: local demo permission granted, public CC0 dedication recorded as pending (not public)",
+             all(e["allowed_uses"].get("local_demo_playback") is True and e["public_dedication_status"] == "pending_owner_confirmation"
+                 and e["allowed_uses"].get("public_playback") is False and e["allowed_uses"].get("redistribution") is False
+                 and "CC0" not in e["composition_rights"] + e["recording_rights"] for e in man))
 
         # 2. Unit tests.
         ut = run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"])
@@ -149,6 +157,19 @@ def main() -> int:
         gate("exact and near-duplicate recordings are excluded by default",
              {"lantern_piano_rerelease", "lantern_piano_remaster"} <= excl and not elig & {"lantern_piano_rerelease", "lantern_piano_remaster", "lantern_piano"}
              and per.get("q07_bridge_only_in_duplicates", {}).get("pass") is True, excluded=sorted(excl))
+        r2 = preds.get("q02_boss_to_piano", {})
+        elig2 = [c["track_id"] for c in r2.get("candidates", [])]
+        excl2 = {e["track_id"]: e.get("canonical") for e in r2.get("excluded", [])}
+        gate("reverse eligibility: canonical original is ranked, re-release and remaster never enter eligible rankings",
+             "lantern_piano" in elig2 and not {"lantern_piano_rerelease", "lantern_piano_remaster"} & set(elig2)
+             and excl2.get("lantern_piano_rerelease") == "lantern_piano" and excl2.get("lantern_piano_remaster") == "lantern_piano"
+             and r2.get("matches") and r2["matches"][0]["track_id"] == "lantern_piano" and "lantern_boss" in excl2,
+             eligible=elig2, excluded=excl2)
+        r8 = preds.get("q08_mixed_intro_crop", {})
+        h8 = [c for c in r8.get("candidates", []) if c["track_id"] == "harbor_lookalike"]
+        gate("mixed 0-6 s crop (former opening selection, CLI): Harbor Lights is scored but not admitted",
+             per.get("q08_mixed_intro_crop", {}).get("pass") is True and h8 and not h8[0]["admitted"],
+             harbor=h8[0]["similarity"] if h8 else None, status=r8.get("status"), tau_abs=r8.get("thresholds", {}).get("tau_abs"))
         gate("CLI benchmark overall", pr.returncode == 0, summary={k: scores.get(k) for k in ("passage_hit_at_1", "passage_hit_at_3", "false_accepts", "coverage_admitted")})
 
         # 4. Servers: main, empty, in-progress, missing audio, injected fault.
@@ -179,6 +200,17 @@ def main() -> int:
             api = post(main_url, {"track_id": tid, "start_sec": s0, "end_sec": s1})
             same.append((f"{tid}@{s0}-{s1}", comparable(json.loads(cli.stdout)) == comparable(api)))
         gate("shared path: API and CLI return identical index, ranks, timing and admission", all(ok for _, ok in same), compared=same)
+        crop_api = post(main_url, {"track_id": "lantern_piano", "start_sec": 0, "end_sec": 6})
+        gate("mixed 0-6 s crop through the app API: Harbor Lights is not admitted",
+             all(m["track_id"] != "harbor_lookalike" for m in crop_api["matches"]) and crop_api["status"] in ("matched", "no_reliable_match"),
+             status=crop_api["status"])
+        lib = get(main_url + "api/library")
+        first = next(t for t in lib["tracks"] if t["status"] == "indexed")
+        fp = first.get("featured_phrase") or {}
+        fresh = post(main_url, {"track_id": first["track_id"], "start_sec": round(fp.get("start_sec", 0), 1), "end_sec": round(fp.get("end_sec", 6), 1)})
+        gate("opening selection (first ready track's catalog-featured phrase) returns a real match or abstains, never the decoy",
+             bool(fp) and (fresh["status"] == "no_reliable_match" or (fresh["matches"] and fresh["matches"][0]["track_id"] != "harbor_lookalike")),
+             track=first["track_id"], featured=fp, status=fresh["status"], first=fresh["matches"][0]["track_id"] if fresh["matches"] else None)
         src = {f.name: f.read_text() for f in (ROOT / "theme_finder").glob("*.py")}
         defs = [n for n, t in src.items() if "def search(" in t]
         gate("shared path: exactly one retrieval entry point, called by both server and CLI",
@@ -234,14 +266,14 @@ def main() -> int:
         shutil.rmtree(tmp, ignore_errors=True)
 
     cfg = load_config()
-    files = {name: sha256(ev / name) for name in ("predictions.jsonl", "scores.json", "latency.json", "e2e-results.json", "interaction.webm")
+    files = {name: sha256(ev / name) for name in ("predictions.jsonl", "scores.json", "latency.json", "e2e-results.json", "interaction.webm", "interaction-audio.webm")
              if (ev / name).exists()}
     evidence = {
         "command": "python3 ops/demo_acceptance.py --evidence-dir " + a.evidence_dir,
         "candidate_revision": rev, "dirty_paths": dirty, "dirty": bool(dirty),
         "dirty_note": f"git status excluding the evidence directory {rel_ev}",
         "ran_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "duration_s": round(time.time() - started, 1),
-        "environment": {"python": platform.python_version(), "platform": platform.platform(), "machine": platform.machine(),
+        "environment": {"python": platform.python_version(), "python_executable": sys.executable, "platform": platform.platform(), "machine": platform.machine(),
                         "processor": platform.processor(), "cpu_count": os.cpu_count(),
                         "node": run(["node", "--version"]).stdout.strip(), "numpy": __import__("numpy").__version__},
         "catalog": {"manifest_sha256": sha256(DATA / "manifest.jsonl"), "annotations_sha256": sha256(DATA / "annotations.jsonl"),
@@ -249,7 +281,7 @@ def main() -> int:
                     "audio": {p.name: sha256(p) for p in sorted((DATA / "audio").glob("*.wav"))}},
         "config": cfg, "config_hash": config_hash(cfg), "seeds": "synthesis seeds 1-6 are fixed in theme_finder/library.py; retrieval is deterministic",
         "commands_run": COMMANDS, "outputs": files,
-        "paths": {"raw_predictions": str(ev / "predictions.jsonl"), "recording": str(ev / "interaction.webm"), "screens": str(ev / "screens")},
+        "paths": {"raw_predictions": str(ev / "predictions.jsonl"), "recording": str(ev / "interaction.webm"), "recording_audio": str(ev / "interaction-audio.webm"), "screens": str(ev / "screens")},
         "gates": GATES, "ok": all(g["ok"] for g in GATES),
     }
     (ev / "evidence.json").write_text(json.dumps(evidence, indent=1) + "\n")

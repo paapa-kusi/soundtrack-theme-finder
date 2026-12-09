@@ -5,7 +5,8 @@ import hashlib
 import json
 from pathlib import Path
 
-ALLOWED_LICENSES = {"CC0-1.0", "CC-BY-4.0"}
+ALLOWED_LICENSES = {"CC0-1.0", "CC-BY-4.0", "project-original-local-demo"}
+PUBLIC_LICENSES = {"CC0-1.0", "CC-BY-4.0"}
 REQUIRED = ["track_id", "title", "audio_relpath", "content_sha256", "pcm_sha256", "source_tier",
             "source_url_or_origin", "creator_composition", "creator_recording", "composition_rights",
             "recording_rights", "synth_or_sample_rights", "allowed_uses", "attribution_text",
@@ -30,9 +31,15 @@ def check_entry(entry: dict, data_dir: Path) -> tuple[bool, str]:
         if entry[k] not in ALLOWED_LICENSES:
             return False, f"{k} {entry[k]!r} is not an allowed license"
     uses = entry["allowed_uses"]
-    for k in ("redistribution", "public_playback", "eval"):
+    for k in ("local_demo_playback", "eval"):  # what this local demo needs
         if uses.get(k) is not True:
             return False, f"allowed use {k!r} not granted"
+    # Fail closed on overclaiming: public uses need a confirmed public license, not a pending one.
+    public_ok = (entry.get("public_dedication_status", "confirmed") == "confirmed"
+                 and entry["composition_rights"] in PUBLIC_LICENSES and entry["recording_rights"] in PUBLIC_LICENSES)
+    for k in ("redistribution", "public_playback"):
+        if uses.get(k) is True and not public_ok:
+            return False, f"allowed use {k!r} claimed without a confirmed public license"
     rel = Path(entry["audio_relpath"])
     if rel.is_absolute() or ".." in rel.parts:
         return False, "audio path escapes the data directory"

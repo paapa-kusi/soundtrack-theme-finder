@@ -53,6 +53,9 @@ def make_handler(index: Index, config: dict, fault: str | None):
                                "status": r.status, "reason": r.reason, "attribution": r.meta.get("attribution_text", ""),
                                "instrumentation": r.meta.get("instrumentation", ""),
                                "source_tier": r.meta.get("source_tier", ""), "license": r.meta.get("recording_rights", ""),
+                               "public_license": r.meta.get("intended_public_license", ""),
+                               "public_status": r.meta.get("public_dedication_status", ""),
+                               "featured_phrase": r.meta.get("featured_phrase"),
                                "peaks": r.peaks} for t, r in index.tracks.items()]
                 return self._json({"state": snap["state"], "done": snap["done"], "total": snap["total"],
                                    "index_version": snap["index_version"], "tracks": tracks})

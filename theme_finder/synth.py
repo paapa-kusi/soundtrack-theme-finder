@@ -2,7 +2,7 @@
 
 Every note, chord and drum hit is written in this file. No samples, SoundFonts
 or third-party recordings are used, so the composition and the recording are
-both original works of this project (released CC0-1.0, see data/dev/RIGHTS.md).
+both original works of this project (local demo use; public CC0-1.0 dedication pending, see data/dev/RIGHTS.md).
 """
 from __future__ import annotations
 
