@@ -1,0 +1,37 @@
+{
+  "_comment": "Set by the setup agent as conservative defaults; only Paapa edits this file. Workers read it through ops/board.py and cannot raise it.",
+  "started_at": "2026-12-09T12:04:53-05:00",
+  "wall_clock_hours": 8,
+  "wind_down_fraction": 0.9,
+  "max_active_leases": 4,
+  "max_attempts": 2,
+  "lease_seconds": 900,
+  "spend_usd_cap": 0,
+  "metered_api_calls_allowed": false,
+  "allowed_routes": [
+    {
+      "providerInstanceId": "codex",
+      "models": [
+        "gpt-6.2-sol",
+        "gpt-6.2-astra"
+      ],
+      "auth": "ChatGPT sign-in (subscription)"
+    },
+    {
+      "providerInstanceId": "claudeAgent",
+      "models": [
+        "claude-opus-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "auth": "Claude sign-in (subscription)"
+    },
+    {
+      "providerInstanceId": "antigravity",
+      "models": [
+        "gemini-4-hydrogen",
+        "gemini-4-neon"
+      ],
+      "auth": "Antigravity app sign-in"
+    }
+  ]
+}

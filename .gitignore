@@ -1,0 +1,13 @@
+# Crew ledger (shared across worktrees; never committed)
+.crew/
+# Local-only reference material (third-party article; do not redistribute)
+reference/
+# Python / Node / build
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+.pytest_cache/
+# Audio caches and large generated files are listed by the data lane in data/README.md
+.DS_Store
