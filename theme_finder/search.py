@@ -116,6 +116,16 @@ def _search(index: Index, req: SearchRequest, config: dict) -> dict:
     if active < config["min_active_fraction"] or variation < config["min_variation"]:
         return _result("query_too_short_or_ambiguous", req, config, ver, query_info=info,
                        reason="selection is mostly silent or a single sustained sound")
+    # Optional low-moving-melody guard (M2 R2): cumulative upper-stream frame-to-frame cosine movement.
+    # Absent or 0 disables it, so older configs behave and report exactly as before.
+    min_mm = float(config.get("min_melodic_movement") or 0.0)
+    if min_mm > 0:
+        up = qf["upper"]
+        movement = float(np.sum(1.0 - np.sum(up[1:] * up[:-1], axis=1))) if len(up) > 1 else 0.0
+        info["melodic_movement"] = round(movement, 3)
+        if movement < min_mm:
+            return _result("query_too_short_or_ambiguous", req, config, ver, query_info=info,
+                           reason=f"melodic movement {movement:.2f} below {min_mm} (mostly sustained notes)")
 
     excluded, pending, unavailable, eligible = [], [], [], []
     for tid, r in records.items():

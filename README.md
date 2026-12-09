@@ -5,7 +5,7 @@ Mark a short phrase in one recording. The app finds where that phrase comes back
 ![Matched phrase with the A/B comparison](artifacts/vertical-slice/screens/desktop-matched.png)
 
 Status: **first vertical slice (development evidence only).** Everything runs locally on CPU. There is no account, API key, GPU or network.
-The default library is a small set of original synthetic renders. Three real recordings can be loaded locally (see below). Nothing here claims performance on real-world recordings.
+The default library is a small set of original synthetic renders. Three real recordings can be loaded locally with a development-only real-audio threshold (see below). That is a three-track demonstration, not a claim about real-world recordings in general.
 
 ## Quick start
 
@@ -72,15 +72,66 @@ python3 -m unittest discover -s tests
 | `papalin_air` | Same Air, Papalin, multi-track recorders, about 2 semitones lower | Composition public domain (worldwide); arrangement and recording CC BY 3.0 |
 | `debra_kanon` | Pachelbel Kanon, same performer and key as `debra_air` (unrelated-piece control) | Composition public domain (worldwide); arrangement and recording CC BY 4.0 |
 
-Attribution text, source terms, the decode step and one known IMSLP metadata conflict (the Kanon) are in each manifest row. The WAVs are not committed. Rebuild them from the already downloaded MP3s; the script checks every source and output hash and places nothing that does not match:
+Attribution text, source terms, the decode step and one known IMSLP metadata conflict (the Kanon) are in each manifest row. The WAVs are not committed. Rebuild them from the already downloaded MP3s; the script checks every source and output hash and places nothing that does not match.
+
+### Quick start: real corpus
 
 ```sh
+export PATH="/opt/anaconda3/bin:$PATH"   # only if the default python3 lacks NumPy
 python3 data/real/prepare.py --source-dir <dir with debra_air.mp3, papalin_air.mp3, debra_kanon.mp3>
 python3 -m theme_finder.cli --data data/real validate
-python3 -m theme_finder.server --data-dir data/real      # Air opens at 9.5-25.4 s (score-marked mm. 2-3)
+python3 -m theme_finder.server --data-dir data/real --config data/real/retrieval_config.json
 ```
 
-With the unchanged synthetic threshold (`tau_abs` 0.877) the real tracks usually get "no reliable match". The right recording shows up only among the closest candidates. A real-audio threshold is still to come.
+Open http://127.0.0.1:8765/. De Bra's Air opens with 9.5 to 25.4 s marked (`featured_phrase` in the manifest, mm. 2–3; curation only, search never reads it). Press **Find this theme**: it returns a *possible* match in Papalin's Air at 57.2 to 73.8 s, 2 semitones lower. Press **B**, then **A**, to hear both. Choose the Kanon, mark 2.4 to 18.4 s and Find: no reliable match.
+
+The same request from the CLI (the API and CLI call the same `search()`):
+
+```sh
+python3 -m theme_finder.cli --data data/real --config data/real/retrieval_config.json search --track debra_air --start 9.5 --end 25.4
+```
+
+Without `--config data/real/retrieval_config.json` the synthetic threshold (0.877) applies and the real tracks get "no reliable match".
+
+### Real-audio operating point (M2 R2, development only)
+
+`data/real/retrieval_config.json` is M2's `R2_score_audited_melody_guard` recipe, unchanged: `tau_abs` 0.7471, `tau_strong` 0.818, `min_melodic_movement` 6.0. It was fitted on a different composition (Bach BWV 1043, with Handel and Brandenburg controls) and used no Air or Canon data. See `docs/research/real-calibration.md`.
+
+`min_melodic_movement` adds one guard to `search()`. It sums `1 - cos` between consecutive upper-stream feature frames of the selection. A selection below 6.0 is mostly sustained notes and gets `query_too_short_or_ambiguous`. The guard runs after the existing activity and variation checks. Configs without the key (or with 0) skip it and return exactly what they did before. `data/dev` is unaffected.
+
+There are two operating points, and both are reported:
+
+| Point | How it was set | Air (8 queries) |
+|---|---|---|
+| Strict preregistered (R1): `tau_abs` 0.8075 | Frozen BWV 1043 truth before the run | 0/8 admitted |
+| Post hoc score-audited (R2): `tau_abs` 0.7471, **shipped here** | After inspecting the score, BWV 1043 mm. 10–12 was recounted as a +7 st recurrence of the theme | see below |
+
+R2 on the 12 M1 windows (`tests/test_real_search.py`; the same numbers come from the API and CLI in the browser receipt):
+- 5/8 Air queries admitted at the right place (Q2, Q4, Q6, Q7, Q8: onset error 0.1–0.5 s, IoU 0.96–0.98 against score-derived repeat spans).
+- 1/8 abstained just below the threshold (Q3, 0.7463).
+- 1/8 was refused by the movement guard (Q5, papalin 1.7–17.7 s, movement 5.015).
+- **1/8 was admitted at the wrong place (Q1, debra 1.5–17.4 s).** Papalin's Air is the right recording, but the match lands at 206.5 s against the expected 1.7 or 49.7 s. Similarity is 0.7549 and movement 7.68, so it passes both gates. This is a known residual error: a selection that starts on the long opening note can still mis-localize. Every R2 admission here is below `tau_strong`, so the app labels it a *possible* match.
+- 0/4 Canon queries and 0/8 Air queries with the true partner removed were accepted (0/12 false accepts).
+
+These outcomes are separate cases, not one rate. Air and Canon were seen while choosing the method, so this is development demonstration evidence, not a blind test, and it says nothing about other music. The threshold was not refit on Air, and no match label is used at runtime.
+
+### Cold browser receipt
+
+```sh
+npm install --offline                                    # Playwright (ADR 0002); needs ffmpeg on PATH
+node tests/browser/real-listen-slice.mjs "$(mktemp -d)/stf-real"
+STF_RAW_OUT=/tmp/raw-search.jsonl python3 -m unittest tests.test_real_search   # direct + partner-removed raw results
+```
+
+The runner starts a fresh server on `data/real` with an empty feature cache and a new browser. It writes `receipt.json` with five checks:
+
+1. Rights and hashes: `cli validate` over the exact bytes.
+2. Passage match and timestamp: the default phrase lands on Papalin's repeat within 1.5 s onset and IoU 0.5.
+3. Unrelated control: Canon 2.4–18.4 s abstains.
+4. Cold listening with A/B: B then A play inside their spans on the one looping transport, with non-silent decoded audio and non-silent captured Web Audio output. At 390 × 844 and at desktop size there is no horizontal overflow, there is exactly one Play/Pause, and Find sits above the fold.
+5. Raw output: all 12 M1 windows go through the HTTP API and the CLI, are saved (`raw-api.jsonl`, `raw-cli.jsonl`) and must match byte for byte after removing `elapsed_ms`. A short interaction recording is also saved.
+
+`interaction.webm` combines Playwright video with a MediaRecorder capture of the page's Web Audio destination. That capture is the browser's audio graph, not speaker output. Its alignment with the video is approximate. Headless Chromium plays to a null sink, so no one listened. Cold ready time and click-to-result times in the receipt come from one run on the build host. They are not a benchmark.
 
 ## Results on the development library
 
