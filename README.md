@@ -5,7 +5,7 @@ Mark a short phrase in one recording. The app finds where that phrase comes back
 ![Matched phrase with the A/B comparison](artifacts/vertical-slice/screens/desktop-matched.png)
 
 Status: **first vertical slice (development evidence only).** Everything runs locally on CPU. There is no account, API key, GPU or network.
-The library is a small set of original synthetic renders. Nothing here claims performance on real-world recordings.
+The default library is a small set of original synthetic renders. Three real recordings can be loaded locally (see below). Nothing here claims performance on real-world recordings.
 
 ## Quick start
 
@@ -61,6 +61,26 @@ python3 -m theme_finder.cli predict --out /tmp/preds.jsonl             # same se
 python3 -m theme_finder.cli bench --out /tmp/latency.json
 python3 -m unittest discover -s tests
 ```
+
+## Real recordings (local only)
+
+`data/real/manifest.jsonl` pins three third-party human recordings by exact bytes, with rights recorded separately for the composition, the arrangement and the recording:
+
+| track_id | What it is | Rights |
+|---|---|---|
+| `debra_air` | Bach, BWV 1068 Air, Paul De Bra (Professor P), multi-track acoustic accordions | Composition public domain (worldwide); arrangement and recording CC BY 4.0 |
+| `papalin_air` | Same Air, Papalin, multi-track recorders, about 2 semitones lower | Composition public domain (worldwide); arrangement and recording CC BY 3.0 |
+| `debra_kanon` | Pachelbel Kanon, same performer and key as `debra_air` (unrelated-piece control) | Composition public domain (worldwide); arrangement and recording CC BY 4.0 |
+
+Attribution text, source terms, the decode step and one known IMSLP metadata conflict (the Kanon) are in each manifest row. The WAVs are not committed. Rebuild them from the already downloaded MP3s; the script checks every source and output hash and places nothing that does not match:
+
+```sh
+python3 data/real/prepare.py --source-dir <dir with debra_air.mp3, papalin_air.mp3, debra_kanon.mp3>
+python3 -m theme_finder.cli --data data/real validate
+python3 -m theme_finder.server --data-dir data/real      # Air opens at 9.5-25.4 s (score-marked mm. 2-3)
+```
+
+With the unchanged synthetic threshold (`tau_abs` 0.877) the real tracks usually get "no reliable match". The right recording shows up only among the closest candidates. A real-audio threshold is still to come.
 
 ## Results on the development library
 

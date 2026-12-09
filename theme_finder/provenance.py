@@ -5,8 +5,13 @@ import hashlib
 import json
 from pathlib import Path
 
-ALLOWED_LICENSES = {"CC0-1.0", "CC-BY-4.0", "project-original-local-demo"}
-PUBLIC_LICENSES = {"CC0-1.0", "CC-BY-4.0"}
+ALLOWED_LICENSES = {"CC0-1.0", "CC-BY-3.0", "CC-BY-4.0", "project-original-local-demo", "public-domain"}
+PUBLIC_LICENSES = {"CC0-1.0", "CC-BY-3.0", "CC-BY-4.0", "public-domain"}
+ATTRIBUTION_LICENSES = {"CC-BY-3.0", "CC-BY-4.0"}
+# Project-original rights can only describe material this project made itself, never a third-party recording.
+PROJECT_ORIGINAL_TIERS = {"score_derived_render", "generated_augmentation"}
+# A public-domain composition must say where it is public domain. Public uses need "worldwide".
+PD_TERRITORIES = {"worldwide", "US", "EU", "UK"}
 REQUIRED = ["track_id", "title", "audio_relpath", "content_sha256", "pcm_sha256", "source_tier",
             "source_url_or_origin", "creator_composition", "creator_recording", "composition_rights",
             "recording_rights", "synth_or_sample_rights", "allowed_uses", "attribution_text",
@@ -27,16 +32,23 @@ def check_entry(entry: dict, data_dir: Path) -> tuple[bool, str]:
         return False, f"manifest entry missing {', '.join(missing)}"
     if entry["source_tier"] not in TIERS:
         return False, f"unknown source tier {entry['source_tier']!r}"
-    for k in ("composition_rights", "recording_rights"):
+    rights_keys = ["composition_rights", "recording_rights"] + (["arrangement_rights"] if "arrangement_rights" in entry else [])
+    for k in rights_keys:
         if entry[k] not in ALLOWED_LICENSES:
             return False, f"{k} {entry[k]!r} is not an allowed license"
+    ok, reason = _check_rights_basis(entry, rights_keys)
+    if not ok:
+        return False, reason
     uses = entry["allowed_uses"]
     for k in ("local_demo_playback", "eval"):  # what this local demo needs
         if uses.get(k) is not True:
             return False, f"allowed use {k!r} not granted"
     # Fail closed on overclaiming: public uses need a confirmed public license, not a pending one.
     public_ok = (entry.get("public_dedication_status", "confirmed") == "confirmed"
-                 and entry["composition_rights"] in PUBLIC_LICENSES and entry["recording_rights"] in PUBLIC_LICENSES)
+                 and all(entry[k] in PUBLIC_LICENSES for k in rights_keys)
+                 and (entry["composition_rights"] != "public-domain"
+                      or "worldwide" in entry["composition_public_domain"]["territories"])
+                 and (entry["source_tier"] != "independent_human_recording" or entry.get("rights_status") == "verified"))
     for k in ("redistribution", "public_playback"):
         if uses.get(k) is True and not public_ok:
             return False, f"allowed use {k!r} claimed without a confirmed public license"
@@ -49,6 +61,32 @@ def check_entry(entry: dict, data_dir: Path) -> tuple[bool, str]:
     data = f.read_bytes()
     if hashlib.sha256(data).hexdigest() != entry["content_sha256"]:
         return False, "audio bytes do not match the manifest hash"
+    return True, "ok"
+
+
+def _check_rights_basis(entry: dict, rights_keys: list[str]) -> tuple[bool, str]:
+    """Rights values that need more than a license id: project-original, public domain, attribution."""
+    values = {entry[k] for k in rights_keys}
+    if "project-original-local-demo" in values and entry["source_tier"] not in PROJECT_ORIGINAL_TIERS:
+        return False, f"project-original rights declared for a {entry['source_tier']} asset"
+    for k in rights_keys:
+        if k != "composition_rights" and entry[k] == "public-domain":
+            return False, f"{k} 'public-domain' has no supported verification basis"
+    if entry["composition_rights"] == "public-domain":
+        pd = entry.get("composition_public_domain")
+        terr = pd.get("territories") if isinstance(pd, dict) else None
+        if not (isinstance(terr, list) and terr and all(t in PD_TERRITORIES for t in terr)
+                and isinstance(pd.get("basis"), str) and pd["basis"].strip()):
+            return False, "public-domain composition needs a territory assertion and basis"
+        if not entry.get("arrangement_rights"):
+            return False, "public-domain composition needs arrangement_rights for the arrangement performed"
+    if values & ATTRIBUTION_LICENSES:
+        items = entry.get("source_items")
+        if not (isinstance(items, list) and items
+                and all(isinstance(i, dict) and i.get("url") and i.get("terms") for i in items)):
+            return False, "attribution license needs source_items with url and terms"
+        if not (isinstance(entry.get("transformations"), str) and entry["transformations"].strip()):
+            return False, "attribution license needs the transformations applied to the source"
     return True, "ok"
 
 
