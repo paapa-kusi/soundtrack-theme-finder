@@ -111,6 +111,31 @@ class StatusTaxonomy(unittest.TestCase):
         ok = search(idx, SearchRequest("lantern_piano", 2.9, 8.6), CFG)
         self.assertIn("ember_waltz", [u["track_id"] for u in ok["unavailable"]])
 
+    def test_partial_index_publishes_nothing_until_duplicates_are_resolved(self):
+        """V2 regression: mid-build, no default search may rank a copy (or anything) before publication."""
+        import time
+        idx = Index(DATA / "manifest.jsonl", DATA, self.tmp / "cache", delay=0.25)
+        th = idx.build_in_background()
+        snap = idx.snapshot()
+        for _ in range(400):
+            snap = idx.snapshot()
+            if snap["state"] == "indexing" and snap["done"] >= 4:
+                break
+            time.sleep(0.02)
+        req = SearchRequest("lantern_piano", 2.9, 8.6)
+        mid = search(idx, req, CFG)
+        self.assertEqual(snap["state"], "indexing")
+        self.assertGreaterEqual(snap["done"], 4)
+        self.assertFalse(snap["searchable"])
+        self.assertEqual(mid["status"], "indexing")
+        self.assertEqual(mid["candidates"], [])
+        self.assertTrue(snap["tracks"]["lantern_piano"]["playable"])
+        th.join(60)
+        self.assertTrue(idx.snapshot()["searchable"])
+        done = search(idx, req, CFG)
+        self.assertEqual(done["matches"][0]["track_id"], "lantern_boss")
+        self.assertFalse({"lantern_piano_rerelease", "lantern_piano_remaster"} & {c["track_id"] for c in done["candidates"]})
+
     def test_silence_is_not_searchable(self):
         idx = _catalog(self.tmp, {"quiet": _wav(np.zeros(10 * SR)), "other": (DATA / "audio" / "ember_waltz.wav").read_bytes()}).build()
         self.assertEqual(search(idx, SearchRequest("quiet", 1, 7), CFG)["status"], "query_too_short_or_ambiguous")

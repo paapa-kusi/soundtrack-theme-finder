@@ -1,5 +1,14 @@
 """On-disk feature index with per-track status: pending|indexing|indexed|unavailable|failed.
 
+Publication is atomic. While the index is being prepared, every published record
+stays pending/indexing, so search reports "indexing" and never ranks a partly
+prepared catalog. Features are computed into private records, duplicate groups
+are assigned over the whole prepared set, and only then is the complete record
+map swapped in under the lock together with state "ready". Preparation progress
+(``prep``) and playability (``playable``) are tracked separately for status and
+playback, so a recording whose source audio checked out can play before search
+is available.
+
 Features are cached by (content sha256, FEATURE_VERSION, sample rate, hop).
 Duplicate groups are computed from the audio itself (identical PCM hash, or
 near-identical whole-track features), never from family or match labels.
@@ -29,6 +38,8 @@ class TrackRecord:
     feats: dict | None = None
     peaks: list = field(default_factory=list)
     dup_group: str = ""
+    prep: str = "pending"      # pending|indexing|prepared|indexed|unavailable|failed (progress only)
+    playable: bool = False     # source audio passed its provenance/hash check
 
 
 class Index:
@@ -41,6 +52,7 @@ class Index:
         for e in load_manifest(self.manifest_path):
             self.tracks[e["track_id"]] = TrackRecord(meta=e, dup_group=e["track_id"])
         self.state = "empty" if not self.tracks else "pending"
+        self.phase = "features" if self.tracks else "ready"
         self.version = f"{F.FEATURE_VERSION}/sr{SR}/hop{F.HOP}"
 
     # ---- building -------------------------------------------------------
@@ -48,25 +60,43 @@ class Index:
         with self.lock:
             if self.tracks:
                 self.state = "indexing"
-        for tid, rec in self.tracks.items():
+                for rec in self.tracks.values():
+                    rec.status = "indexing"  # published status: not searchable until publication
+            visible = dict(self.tracks)
+        staged: dict[str, TrackRecord] = {}
+        for tid, rec in visible.items():
             with self.lock:
-                rec.status = "indexing"
+                rec.prep = "indexing"
             if self.delay:
                 time.sleep(self.delay)
+            new = TrackRecord(meta=rec.meta, dup_group=tid)
             ok, reason = check_entry(rec.meta, self.data_dir)
             if not ok:
+                new.status = new.prep = "unavailable"
+                new.reason = reason
                 with self.lock:
-                    rec.status, rec.reason = "unavailable", reason
+                    rec.prep, rec.reason = "unavailable", reason
+                staged[tid] = new
                 continue
+            with self.lock:
+                rec.playable = new.playable = True
             try:
                 feats, peaks = self._load_or_compute(rec.meta)
+                new.feats, new.peaks, new.status, new.prep = feats, peaks, "indexed", "indexed"
                 with self.lock:
-                    rec.feats, rec.peaks, rec.status = feats, peaks, "indexed"
+                    rec.peaks, rec.prep = peaks, "prepared"
             except Exception as exc:  # recorded per track; search reports it
+                new.status = new.prep = "failed"
+                new.reason = f"feature extraction failed: {exc}"
                 with self.lock:
-                    rec.status, rec.reason = "failed", f"feature extraction failed: {exc}"
-        self._assign_dup_groups()
+                    rec.prep, rec.reason = "failed", new.reason
+            staged[tid] = new
         with self.lock:
+            self.phase = "duplicates"
+        _assign_dup_groups(list(staged.values()))
+        with self.lock:  # one swap: records, duplicate groups and readiness become visible together
+            self.tracks = staged
+            self.phase = "ready"
             if self.tracks:
                 self.state = "ready"
         return self
@@ -91,33 +121,37 @@ class Index:
             tmp.replace(cpath)
         return feats, peaks
 
-    def _assign_dup_groups(self) -> None:
-        ready = [r for r in self.tracks.values() if r.status == "indexed"]
-        parent = {r.meta["track_id"]: r.meta["track_id"] for r in ready}
-
-        def find(a):
-            while parent[a] != a:
-                a = parent[a]
-            return a
-
-        for i, a in enumerate(ready):
-            for b in ready[i + 1:]:
-                if _is_duplicate(a, b):
-                    parent[find(b.meta["track_id"])] = find(a.meta["track_id"])
-        with self.lock:
-            for r in ready:
-                r.dup_group = find(r.meta["track_id"])
-
     # ---- reading --------------------------------------------------------
     def snapshot(self) -> dict:
+        """Progress view. ``searchable`` is true only once the complete index is published."""
         with self.lock:
             counts = {}
             for r in self.tracks.values():
-                counts[r.status] = counts.get(r.status, 0) + 1
-            done = sum(1 for r in self.tracks.values() if r.status in ("indexed", "unavailable", "failed"))
-            return {"state": self.state, "total": len(self.tracks), "done": done, "counts": counts,
+                counts[r.prep] = counts.get(r.prep, 0) + 1
+            done = sum(1 for r in self.tracks.values() if r.prep in ("prepared", "indexed", "unavailable", "failed"))
+            return {"state": self.state, "searchable": self.state == "ready", "phase": self.phase,
+                    "total": len(self.tracks), "done": done, "counts": counts,
                     "index_version": self.version,
-                    "tracks": {t: {"status": r.status, "reason": r.reason} for t, r in self.tracks.items()}}
+                    "tracks": {t: {"status": r.prep, "searchable": r.status == "indexed", "playable": r.playable,
+                                   "reason": r.reason} for t, r in self.tracks.items()}}
+
+
+def _assign_dup_groups(records: list[TrackRecord]) -> None:
+    """Union-find over the complete prepared set; records are private until publication."""
+    ready = [r for r in records if r.status == "indexed"]
+    parent = {r.meta["track_id"]: r.meta["track_id"] for r in ready}
+
+    def find(a):
+        while parent[a] != a:
+            a = parent[a]
+        return a
+
+    for i, a in enumerate(ready):
+        for b in ready[i + 1:]:
+            if _is_duplicate(a, b):
+                parent[find(b.meta["track_id"])] = find(a.meta["track_id"])
+    for r in ready:
+        r.dup_group = find(r.meta["track_id"])
 
 
 def _is_duplicate(a: TrackRecord, b: TrackRecord) -> bool:

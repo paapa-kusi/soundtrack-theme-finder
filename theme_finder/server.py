@@ -50,21 +50,24 @@ def make_handler(index: Index, config: dict, fault: str | None):
                 snap = index.snapshot()
                 with index.lock:
                     tracks = [{"track_id": t, "title": r.meta.get("title", t), "duration_sec": r.meta.get("duration_sec"),
-                               "status": r.status, "reason": r.reason, "attribution": r.meta.get("attribution_text", ""),
+                               "status": r.status, "prep": r.prep, "playable": r.playable, "reason": r.reason, "attribution": r.meta.get("attribution_text", ""),
                                "instrumentation": r.meta.get("instrumentation", ""),
                                "source_tier": r.meta.get("source_tier", ""), "license": r.meta.get("recording_rights", ""),
                                "public_license": r.meta.get("intended_public_license", ""),
                                "public_status": r.meta.get("public_dedication_status", ""),
                                "featured_phrase": r.meta.get("featured_phrase"),
                                "peaks": r.peaks} for t, r in index.tracks.items()]
-                return self._json({"state": snap["state"], "done": snap["done"], "total": snap["total"],
+                return self._json({"state": snap["state"], "searchable": snap["searchable"], "phase": snap["phase"],
+                                   "done": snap["done"], "total": snap["total"],
                                    "index_version": snap["index_version"], "tracks": tracks})
             if path == "/api/status":
                 return self._json(index.snapshot())
             if path.startswith("/audio/"):
                 tid = path[len("/audio/"):]
-                rec = index.tracks.get(tid)
-                if rec is None or rec.status != "indexed":
+                with index.lock:
+                    rec = index.tracks.get(tid)
+                # Playback needs only verified source audio, so it works while search is still being prepared.
+                if rec is None or not rec.playable:
                     return self._json({"error": "unavailable", "reason": rec.reason if rec else "unknown track"}, 404)
                 data = (index.data_dir / rec.meta["audio_relpath"]).read_bytes()
                 return self._send(200, data, "audio/wav")

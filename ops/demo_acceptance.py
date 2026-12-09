@@ -235,6 +235,40 @@ def main() -> int:
         msgs = [v["message"] for v in tax.values()]
         gate("failure taxonomy: empty, in-progress, missing audio, internal failure, no match and too short are distinct",
              got == want and len(set(msgs)) == len(msgs) and tax["failed"]["error_id"] and tax["indexing"]["progress"], got=got)
+        # 6b. V2 regression: an observed partial index must never publish duplicate-unsafe ranks.
+        p, part_url = start_server(["--index-delay", "1.0", "--cache-dir", str(tmp / "c-partial")]); procs.append(p)
+        partial, observed = None, None
+        deadline = time.time() + 60
+        while time.time() < deadline:
+            stp = get(part_url + "api/status")
+            if stp["state"] == "indexing" and stp["done"] >= 4:
+                partial = post(part_url, body)
+                observed = get(part_url + "api/status")
+                break
+            time.sleep(0.05)
+        dup_ids = {"lantern_piano_rerelease", "lantern_piano_remaster"}
+        part_audio = None
+        if partial is not None:
+            try:
+                part_audio = urllib.request.urlopen(part_url + "audio/lantern_piano", timeout=10).status
+            except Exception as exc:  # noqa: BLE001
+                part_audio = str(exc)
+        gate("partial index (observed mid-build): default search reports preparation, ranks nothing, admits no copy",
+             partial is not None and observed["state"] == "indexing" and observed["searchable"] is False
+             and partial["status"] == "indexing" and not partial["candidates"] and not partial["matches"]
+             and partial["progress"] and partial["progress"]["done"] >= 4,
+             observed={k: observed.get(k) for k in ("state", "phase", "searchable", "done", "counts")} if observed else None,
+             status=partial and partial["status"], candidates=partial and [c["track_id"] for c in partial["candidates"]],
+             progress=partial and partial["progress"])
+        gate("partial index: already verified audio still plays while search is being prepared", part_audio == 200, audio=part_audio)
+        wait_ready(part_url)
+        done_res = post(part_url, body)
+        gate("partial index: after publication the same request ranks the boss arrangement and no copy",
+             done_res["status"] == "matched" and done_res["matches"][0]["track_id"] == "lantern_boss"
+             and not dup_ids & {c["track_id"] for c in done_res["candidates"]} and dup_ids <= {e["track_id"] for e in done_res["excluded"]},
+             status=done_res["status"], candidates=[c["track_id"] for c in done_res["candidates"]])
+        p.terminate()
+
         miss_ok = post(miss_url, body)
         gate("missing audio is never returned as a match", all(c["track_id"] != "lantern_boss" for c in miss_ok["candidates"])
              and any(u["track_id"] == "lantern_boss" for u in miss_ok["unavailable"]), status=miss_ok["status"])
@@ -258,6 +292,10 @@ def main() -> int:
             (ev / "e2e-log.txt").write_text(br.stdout + br.stderr)
             res = json.loads((ev / "e2e-results.json").read_text()) if (ev / "e2e-results.json").exists() else {}
             failed = [c for c in res.get("checks", []) if not c["ok"]]
+            byname = {c["name"]: c for c in res.get("checks", [])}
+            stale = next((c for n, c in byname.items() if n.startswith("abandoned search (track change, no new query)")), None)
+            gate("abandoned search: changing track with a held reply and no second query settles busy, status and announcement (browser)",
+                 bool(stale and stale["ok"]), check=stale)
             gate("real-browser journey (keyboard, A/B phase, loop, touch, mobile, states, recording)", br.returncode == 0 and res.get("ok"),
                  failed=failed, checks=len(res.get("checks", [])))
     finally:

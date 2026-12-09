@@ -204,6 +204,51 @@ s = await st(page);
 check("late response for an older selection is ignored", s.result.req.start_sec === 14.3 && s.result.status === "no_reliable_match", { shown_req: s.result.req, status: s.result.status });
 await page.unroute("**/api/search");
 
+// V2 regression: abandoning a search by changing tracks, with NO replacement search, must settle the UI.
+// Hold a real search response, switch track past the 300 ms loading timer, then release the held reply.
+{
+  let routed, release, fulfilled = "not attempted";
+  const arrived = new Promise((r) => { routed = r; });
+  const gate = new Promise((r) => { release = r; });
+  await page.route("**/api/search", async (route) => {
+    const response = await route.fetch();
+    routed();
+    await gate;
+    try { await route.fulfill({ response }); fulfilled = "delivered"; } catch (e) { fulfilled = "request already cancelled by the page"; }
+  });
+  await selectTrack(page, "lantern_piano"); await typeSpan(page, 2.9, 8.6);
+  const seqBefore = (await st(page)).searchSeq;
+  await page.click("#find");
+  await arrived;
+  const busyDuring = await page.locator("#results").getAttribute("aria-busy");
+  await selectTrack(page, "ember_waltz");
+  await sleep(350);
+  const view = () => page.evaluate(() => ({ result: window.__stf.state().result, searchSeq: window.__stf.state().searchSeq,
+    busy: document.querySelector("#results").getAttribute("aria-busy"), status: document.querySelector("#res-status").textContent.trim(),
+    announcer: document.querySelector("#announcer").textContent, matches: document.querySelectorAll("#matches li").length }));
+  const held = await view();
+  release();
+  await sleep(400);
+  const after = await view();
+  const settled = (v) => v.result === null && v.busy === "false" && !/Searching/.test(v.status) && !/Searching/.test(v.announcer) && v.matches === 0;
+  check("abandoned search (track change, no new query) clears busy, stale status and announcement, and ignores the held reply",
+    busyDuring === "true" && settled(held) && settled(after) && after.searchSeq > seqBefore,
+    { busy_during: busyDuring, while_held: held, after_release: after, held_reply: fulfilled });
+  await page.unroute("**/api/search");
+  // A new search after the abandoned one still shows normal loading and completes.
+  await typeSpan(page, 1.4, 6.8);
+  await page.route("**/api/search", async (route) => { await sleep(700); await route.continue(); });
+  const nseq = (await st(page)).searchSeq + 1;
+  await page.click("#find");
+  await sleep(450);
+  const loading = await page.evaluate(() => ({ busy: document.querySelector("#results").getAttribute("aria-busy"), status: document.querySelector("#res-status").textContent.trim() }));
+  await waitResult(page, nseq);
+  await page.unroute("**/api/search");
+  const r = await st(page);
+  check("new search after an abandoned one shows normal loading and completes", loading.busy === "true" && /Searching/.test(loading.status)
+    && r.result.status === "no_reliable_match" && r.result.req.track_id === "ember_waltz", { loading, status: r.result.status });
+}
+
 // Accessibility basics: named controls, live region present.
 const unnamed = await page.evaluate(() => [...document.querySelectorAll("button, input, summary")].filter((el) => {
   if (el.closest("[hidden]")) return false;

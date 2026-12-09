@@ -23,14 +23,14 @@ python3 -m theme_finder.server            # http://127.0.0.1:8765/  (loopback on
 
 1. Lantern Walk is selected, with its opening phrase already marked: 2.9 to 8.6 s, the first statement of the melody. This comes from the catalog's `featured_phrase`, a curation field the search never reads. The note beside the times says where the selection came from.
 2. Press **Find this theme**. With the selection untouched, the first click returns Lantern Siege at 4.0 s. To pick your own phrase, drag on the waveform (mouse or touch), type the start and end, use the ± buttons, or press `[` / `]` at the playhead. If a phrase gets no reliable match, the result offers **Widen phrase**, **Use the melody's first phrase** and **Try another phrase**. For example, 0 to 6 s is mostly the chord intro that Harbor Lights shares, so it abstains.
-3. The best match The best match opens in the comparison panel at the aligned phrase.
+3. The best match opens in the comparison panel at the aligned phrase.
 4. Press **Play**, then **Switch A/B** (`T`). Looping is on, and switching keeps your place in the phrase.
 
 Nothing plays until you press Play.
 
 ## Reproduce the evidence
 
-From a clean checkout of the candidate revision. Node and a cached Playwright Chromium must already be installed, and `npm install --offline` only resolves from the local npm cache. `ffmpeg` is optional. When it is present, the recording gets the page's Web Audio output muxed in.
+From a clean checkout of the candidate revision. Node and a cached Playwright Chromium must already be installed, and `npm install --offline` only resolves from the local npm cache. `ffmpeg` (on `PATH`) is required for a passing run: the browser gate muxes the page's Web Audio capture into the recording and fails unless `ffmpeg` measures it as non-silent. Without `ffmpeg` the app still works, but the runner exits non-zero.
 
 ```sh
 export PATH="/opt/anaconda3/bin:$PATH"     # only if the default python3 lacks NumPy (see Quick start)
@@ -41,16 +41,16 @@ python3 ops/demo_acceptance.py --evidence-dir "$(mktemp -d)/stf-evidence"
 
 Write evidence outside the tracked tree so the pinned candidate stays clean. `evidence.json` records `candidate_revision`, `dirty`, and `python_executable`. The tracked `artifacts/vertical-slice/` directory holds the B1 evidence pinned to `e0ce837`. It predates the B2 fixes and is kept for history only. Current evidence is produced by the command above and registered on the crew ledger.
 
-The runner exits non-zero if any gate fails. It writes `artifacts/vertical-slice/evidence.json` with the revision, dirty state, environment, catalog, config hashes and every command it ran. Other outputs:
+The runner exits non-zero if any gate fails. It writes `<evidence-dir>/evidence.json` with the revision, dirty state, environment, catalog, config hashes and every command it ran. Other outputs:
 
 | Evidence | Path |
 |---|---|
-| Raw, unfiltered predictions (all eligible candidates, scores, gates) | `artifacts/vertical-slice/predictions.jsonl` |
-| Scores per query | `artifacts/vertical-slice/scores.json` |
-| Cold and warm latency | `artifacts/vertical-slice/latency.json` |
-| Browser checks | `artifacts/vertical-slice/e2e-results.json` |
-| Short interaction recording: opening selection and first search, the 0 to 6 s no-match, the suggested-phrase recovery, and A/B playback. The video comes from Playwright, and the audio track is a MediaRecorder capture of the page's Web Audio output (`interaction-audio.webm`). This shows the browser's audio graph output, not what came out of a speaker. | `artifacts/vertical-slice/interaction.webm` |
-| Screenshots: desktop, mobile, and the empty, indexing, unavailable and failed states | `artifacts/vertical-slice/screens/` |
+| Raw, unfiltered predictions (all eligible candidates, scores, gates) | `<evidence-dir>/predictions.jsonl` |
+| Scores per query | `<evidence-dir>/scores.json` |
+| Cold and warm latency | `<evidence-dir>/latency.json` |
+| Browser checks | `<evidence-dir>/e2e-results.json` |
+| Short interaction recording: opening selection and first search, the 0 to 6 s no-match, the suggested-phrase recovery, and A/B playback. The video comes from Playwright, and the audio track is a MediaRecorder capture of the page's Web Audio output (`interaction-audio.webm`). This shows the browser's audio graph output, not what came out of a speaker. | `<evidence-dir>/interaction.webm` |
+| Screenshots: desktop, mobile, and the empty, indexing, unavailable and failed states | `<evidence-dir>/screens/` |
 
 Individual tools:
 
@@ -104,7 +104,7 @@ data/dev/audio/*.wav     →  theme_finder/features.py     10 fps two-stream pit
 ```
 
 - **Same path.** The API and the CLI both call `theme_finder.search.search`. The runner checks that they return byte-identical results for the same request.
-- **Honest outcomes.** The typed statuses are `matched`, `no_reliable_match`, `query_too_short_or_ambiguous`, `invalid_query`, `indexing` (with progress), `not_indexed`, `unavailable`, `index_empty` and `failed` (with an error id). Being ranked first does not admit a match on its own. The candidate also needs similarity ≥ `tau_abs`, a margin above the rest of the catalog, and a plausible tempo ratio.
+- **Honest outcomes.** The typed statuses are `matched`, `no_reliable_match`, `query_too_short_or_ambiguous`, `invalid_query`, `indexing` (with progress), `not_indexed`, `unavailable`, `index_empty` and `failed` (with an error id). The index is published atomically: while it is being prepared, search answers `indexing` with progress and ranks nothing, so a re-release can never be ranked before duplicate groups are resolved. Recordings whose audio has been verified can already be played during preparation. Changing the track or phrase while a search is in flight cancels it and clears its busy and searching state, even if no new search follows. Being ranked first does not admit a match on its own. The candidate also needs similarity ≥ `tau_abs`, a margin above the rest of the catalog, and a plausible tempo ratio.
 - **Exclusions.** The query recording and its exact or near duplicates are excluded. Duplicate groups are detected from the audio (identical PCM hash, or near-identical whole-track features), not from labels.
 - **No labels at runtime.** `annotations.jsonl` and `queries.jsonl` are read only by the offline scorer and the calibrator.
 - **UI.** Static HTML, CSS and JS with no build step. Web Audio buffers give sample-accurate loops. A/B uses proportional phase mapping. One polite live region announces state changes, and failures use `role=alert`. Shortcuts apply only inside the player, matches or comparison panels, and you can turn them off. The layout has visible focus, works at 390 px, and honours reduced motion.
