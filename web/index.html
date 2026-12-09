@@ -7,110 +7,58 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<a class="skip" href="#player">Skip to player</a>
-<header class="top">
-  <div>
+<main id="player" tabindex="-1">
+  <header class="top">
     <h1>Soundtrack Theme Finder</h1>
-    <p class="sub">Mark a short phrase, then hear where it comes back in another track.</p>
+    <p id="index-status" class="fine" aria-live="off">Loading library…</p>
+  </header>
+
+  <label class="pick"><span>Recording</span><select id="track"></select></label>
+  <h2 id="track-title">Choose a recording</h2>
+  <p id="track-credit" class="fine"></p>
+
+  <div id="wave" class="wave" role="group" aria-label="Waveform. Drag to mark a phrase, tap to move the playhead.">
+    <canvas id="wave-canvas" aria-hidden="true"></canvas>
+    <div id="sel" class="sel" aria-hidden="true"></div>
+    <div id="head" class="head" aria-hidden="true"></div>
   </div>
-  <p id="index-status" class="pill" aria-live="off">Loading library…</p>
-</header>
+  <div class="times"><span id="pos" aria-label="Playhead">0:00.0</span><span id="dur" class="fine"></span></div>
 
-<main id="app">
-  <nav class="library" aria-labelledby="lib-h">
-    <h2 id="lib-h">Library</h2>
-    <ul id="library" class="tracks"></ul>
-    <p class="fine" id="rights-note">All recordings are original compositions rendered for this demo and used here locally. A public CC0-1.0 dedication is intended but pending owner confirmation, so they are not yet cleared for public release.</p>
-  </nav>
+  <fieldset class="span">
+    <legend>Phrase (seconds)</legend>
+    <label>Start <input id="start" type="number" step="0.1" min="0" inputmode="decimal"></label>
+    <label>End <input id="end" type="number" step="0.1" min="0" inputmode="decimal"></label>
+    <span id="span-len" class="fine"></span>
+  </fieldset>
 
-  <section id="player" class="card player" aria-labelledby="track-title" tabindex="-1">
-    <div class="now">
-      <h2 id="track-title">Choose a track</h2>
-      <p id="track-credit" class="fine"></p>
-    </div>
+  <div class="transport">
+    <button id="play" class="btn" type="button" aria-label="Play">▶ Play</button>
+    <button id="loop" class="btn" type="button" aria-pressed="false">⟲ Loop</button>
+    <button id="find" class="btn primary" type="button">Find this theme</button>
+  </div>
 
-    <div id="wave" class="wave" role="group" aria-label="Waveform. Drag to mark a phrase, tap to move the playhead.">
-      <canvas id="wave-canvas" aria-hidden="true"></canvas>
-      <div id="sel" class="sel" aria-hidden="true"></div>
-      <div id="head" class="head" aria-hidden="true"></div>
-    </div>
-    <div class="times"><span id="pos" aria-label="Playhead">0:00.0</span><span id="dur" class="fine"></span></div>
-
-    <div class="transport">
-      <button id="play" class="btn" type="button" aria-label="Play">▶ Play</button>
-      <button id="loop" class="btn" type="button" aria-pressed="false">⟲ Loop phrase</button>
-    </div>
-
-    <fieldset class="span">
-      <legend>Phrase</legend>
-      <div class="field">
-        <label for="start">Start (s)</label>
-        <div class="nudge">
-          <button type="button" class="btn small" data-nudge="start" data-d="-0.5" aria-label="Start half a second earlier">−</button>
-          <input id="start" type="number" step="0.1" min="0" inputmode="decimal">
-          <button type="button" class="btn small" data-nudge="start" data-d="0.5" aria-label="Start half a second later">+</button>
-        </div>
-        <button type="button" class="btn small ghost" id="set-start">Set start at playhead <kbd>[</kbd></button>
-      </div>
-      <div class="field">
-        <label for="end">End (s)</label>
-        <div class="nudge">
-          <button type="button" class="btn small" data-nudge="end" data-d="-0.5" aria-label="End half a second earlier">−</button>
-          <input id="end" type="number" step="0.1" min="0" inputmode="decimal">
-          <button type="button" class="btn small" data-nudge="end" data-d="0.5" aria-label="End half a second later">+</button>
-        </div>
-        <button type="button" class="btn small ghost" id="set-end">Set end at playhead <kbd>]</kbd></button>
-      </div>
-      <p id="span-len" class="fine"></p>
-    </fieldset>
-
-    <div class="find">
-      <button id="find" class="btn primary" type="button">Find this theme</button>
-      <p id="find-note" class="fine"></p>
-    </div>
-  </section>
-
-  <section id="compare" class="card compare" aria-labelledby="cmp-h" hidden>
-    <h2 id="cmp-h">Compare the two moments</h2>
-    <div class="sides">
-      <button id="side-a" class="side" type="button" aria-pressed="true"><span class="tag">A</span><span id="side-a-text"></span></button>
-      <button id="toggle" class="btn" type="button">⇄ Switch A/B <kbd>T</kbd></button>
-      <button id="side-b" class="side" type="button" aria-pressed="false"><span class="tag">B</span><span id="side-b-text"></span></button>
-    </div>
-    <div class="transport">
-      <button id="cmp-play" class="btn primary" type="button" aria-label="Play">▶ Play</button>
-      <button id="cmp-loop" class="btn" type="button" aria-pressed="true">⟲ Loop phrase</button>
-      <span id="cmp-pos" class="fine"></span>
-    </div>
-    <p class="fine">Switching keeps your place in the phrase. The position is mapped proportionally between the two spans, so treat it as approximate.</p>
-  </section>
-
-  <section id="results" class="card results" aria-labelledby="res-h" aria-busy="false" tabindex="-1">
-    <h2 id="res-h" tabindex="-1">Matches</h2>
+  <section id="results" class="results" aria-labelledby="res-h" aria-busy="false">
+    <h2 id="res-h" class="sr-only">Result</h2>
     <div id="res-status" class="status"><span class="icon" aria-hidden="true">·</span><span class="text">Mark a phrase and press Find this theme.</span></div>
     <div id="play-status" class="status" data-kind="bad" hidden><span class="icon" aria-hidden="true">⚠</span><span class="text"></span></div>
+    <div id="sides" class="sides" role="group" aria-label="Compare" hidden>
+      <button id="side-a" class="side" type="button" aria-pressed="true"><b>A</b> <span id="side-a-text"></span></button>
+      <button id="side-b" class="side" type="button" aria-pressed="false"><b>B</b> <span id="side-b-text"></span></button>
+    </div>
+    <p id="b-credit" class="fine"></p>
     <div id="res-actions" class="actions"></div>
-    <ol id="matches" class="matches"></ol>
-    <details id="closest" class="closest" hidden>
-      <summary>Show closest candidates below the threshold</summary>
-      <p class="fine">These did not pass the match threshold. Treat them as unreliable.</p>
-      <ol id="closest-list"></ol>
-    </details>
-    <details id="evidence" class="evidence">
-      <summary>Why these matched</summary>
-      <div id="evidence-body" class="fine">Run a search to see the score, threshold and alignment.</div>
-    </details>
   </section>
 
-
-  <details class="card help">
-    <summary>Keyboard shortcuts</summary>
-    <p class="fine">Shortcuts work while focus is in the player, matches or comparison.</p>
-    <ul class="keys">
-      <li><kbd>Space</kbd> play or pause</li><li><kbd>[</kbd> / <kbd>]</kbd> set start or end at the playhead</li>
-      <li><kbd>F</kbd> find this theme</li><li><kbd>T</kbd> switch A/B</li><li><kbd>L</kbd> loop</li><li><kbd>Esc</kbd> cancel a search</li>
-    </ul>
-    <label><input id="keys-on" type="checkbox" checked> Enable single-key shortcuts</label>
+  <details id="more" class="more">
+    <summary>Details, other matches and shortcuts</summary>
+    <ol id="matches" class="matches"></ol>
+    <div id="closest" hidden><p class="fine">Closest candidates below the threshold (unreliable):</p><ol id="closest-list" class="fine"></ol></div>
+    <div id="evidence-body" class="fine">Run a search to see the score, threshold and alignment.</div>
+    <p id="find-note" class="fine"></p>
+    <p class="fine">A and B keep your place in the phrase, mapped proportionally between the two spans, so it is approximate.
+      Keys while focus is in the app: <kbd>Space</kbd> play/pause, <kbd>[</kbd> <kbd>]</kbd> start/end at playhead,
+      <kbd>F</kbd> find, <kbd>T</kbd> switch A/B, <kbd>L</kbd> loop, <kbd>Esc</kbd> cancel search.</p>
+    <label class="fine"><input id="keys-on" type="checkbox" checked> Single-key shortcuts</label>
   </details>
 </main>
 

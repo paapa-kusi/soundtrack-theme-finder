@@ -57,27 +57,19 @@ async function loadLibrary() {
 
 function renderLibrary(lib) {
   const pill = $("index-status");
-  if (lib.state === "empty") pill.textContent = "∅ Library is empty";
-  else if (lib.state === "ready") pill.textContent = `✓ ${lib.tracks.filter((t) => t.status === "indexed").length} of ${lib.total} tracks ready`;
-  else if (lib.phase === "duplicates") pill.textContent = `◌ Preparing library for search: checking for duplicate recordings (${lib.done} of ${lib.total})`;
-  else pill.textContent = `◌ Preparing library for search: ${lib.done} of ${lib.total}`;
-  const ul = $("library"); ul.innerHTML = "";
-  if (!lib.tracks.length) {
-    const li = document.createElement("li");
-    li.innerHTML = `<p class="fine">No recordings yet. Add rights-cleared audio and a manifest entry to data/dev to start.</p>`;
-    ul.append(li); return;
+  if (lib.state === "empty") pill.textContent = "∅ Library is empty. Add rights-cleared audio and a manifest entry to start.";
+  else if (lib.state === "ready") pill.textContent = `✓ ${lib.tracks.filter((t) => t.status === "indexed").length} of ${lib.total} recordings ready`;
+  else if (lib.phase === "duplicates") pill.textContent = `◌ Preparing: checking for duplicate recordings (${lib.done} of ${lib.total})`;
+  else pill.textContent = `◌ Preparing for search: ${lib.done} of ${lib.total}`;
+  const sel = $("track");
+  const opts = lib.tracks.map((t) => [t.track_id, t.title + (t.status === "indexed" ? "" : t.status === "unavailable" ? " (unavailable)"
+    : t.status === "failed" ? " (could not prepare)" : t.playable ? " (preparing, can play)" : " (preparing)")]);
+  const sig = JSON.stringify(opts);
+  if (sel.dataset.sig !== sig) {  // rebuild only when something changed, so an open picker is not disturbed
+    sel.dataset.sig = sig; sel.innerHTML = "";
+    for (const [id, label] of opts) sel.append(new Option(label, id));  // unavailable rows stay selectable so the reason can be read
   }
-  for (const t of lib.tracks) {
-    const li = document.createElement("li");
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "track"; b.dataset.track = t.track_id;
-    const st = t.status === "indexed" ? "" : t.status === "unavailable" ? "⚠ Unavailable: " + t.reason : t.status === "failed" ? "⚠ Could not prepare" : t.playable ? "◌ Preparing for search · can play now" : "◌ Preparing for search…";
-    b.innerHTML = `<span>${esc(t.title)}</span><span class="meta">${fmt(t.duration_sec)} · ${esc(t.instrumentation || "")}</span>${st ? `<span class="meta">${esc(st)}</span>` : ""}`;
-    b.dataset.status = t.status;  // unavailable rows stay selectable so the reason can be read
-    b.setAttribute("aria-current", String(t.track_id === S.trackId));
-    b.addEventListener("click", () => selectTrack(t.track_id, true));
-    li.append(b); ul.append(li);
-  }
+  if (S.trackId) sel.value = S.trackId;
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -93,8 +85,7 @@ function selectTrack(id, user) {
   S.span = { start: S.sides.A.start, end: S.sides.A.end };
   S.spanSource = fp ? "featured" : "default";
   S.selVersion++;
-  $("compare").hidden = true;
-  document.querySelectorAll(".track").forEach((b) => b.setAttribute("aria-current", String(b.dataset.track === id)));
+  $("track").value = id;
   syncPlaybackError();  // a failure for the previous recording no longer describes what Play would load
   renderTrack(); clearResults();
   if (t.status === "unavailable") setStatus("bad", "⚠", `“${t.title}” is unavailable, so it cannot be played or searched. Reason: ${t.reason}.`, "track");
@@ -110,25 +101,27 @@ function rightsText(t) {
   const pending = t.public_status && t.public_status !== "confirmed";
   return pending ? `Original, local demo use · public ${t.public_license || "license"} dedication pending owner confirmation` : t.license;
 }
+// The one player shows the recording Play would load: the query track, or the active side when comparing.
+const shownId = () => side()?.trackId || S.trackId;
 function renderTrack() {
-  const t = track(S.trackId); if (!t) return;
-  $("track-title").textContent = t.title;
-  $("track-credit").textContent = `${t.source_tier.replaceAll("_", " ")} · ${rightsText(t)}`;
+  const q = track(S.trackId), t = track(shownId()); if (!q || !t) return;
+  $("track-title").textContent = (S.mode === "compare" ? `${S.active} · ` : "") + t.title;
+  $("track-credit").textContent = t.attribution || rightsText(t);
   $("dur").textContent = fmt(t.duration_sec);
-  $("start").max = $("end").max = t.duration_sec;
-  const ready = t.status === "indexed";
+  $("start").max = $("end").max = q.duration_sec;
+  const ready = q.status === "indexed";
   $("play").disabled = t.status === "unavailable" || t.playable === false;
   $("find").disabled = !ready || S.state === "empty";
   $("find-note").textContent = ready
-    ? "Searches every other ready track once. Excludes this recording and its copies; other re-releases are searched once, as their original."
-    : t.status === "unavailable" ? "Unavailable recordings cannot be searched."
-    : `This track is still being prepared for search.${t.playable ? " You can already listen to it." : ""}`;
+    ? "Find searches every other ready recording once. It excludes this recording and its copies; other re-releases are searched once, as their original."
+    : q.status === "unavailable" ? "Unavailable recordings cannot be searched."
+    : `This recording is still being prepared for search.${q.playable ? " You can already listen to it." : ""}`;
   renderSpan(); drawWave();
 }
 
 // ---------- waveform & selection ----------
 function drawWave() {
-  const t = track(S.trackId), c = $("wave-canvas");
+  const t = track(shownId()), c = $("wave-canvas");
   const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr);
   const g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height);
@@ -138,18 +131,17 @@ function drawWave() {
   for (let i = 0; i < n; i++) { const h = Math.max(1, t.peaks[i] * (c.height * 0.9)); g.fillRect(i * w, mid - h / 2, Math.max(1, w - 0.5), h); }
 }
 function renderSpan() {
-  const t = track(S.trackId); if (!t) return;
-  const d = t.duration_sec || 1;
-  $("sel").style.left = `${(S.span.start / d) * 100}%`;
-  $("sel").style.width = `${((S.span.end - S.span.start) / d) * 100}%`;
+  const t = track(shownId()); if (!t) return;
+  const d = t.duration_sec || 1, sp = S.mode === "compare" ? side() : S.span;
+  $("sel").style.left = `${(sp.start / d) * 100}%`;
+  $("sel").style.width = `${((sp.end - sp.start) / d) * 100}%`;
   if (document.activeElement !== $("start")) $("start").value = S.span.start.toFixed(1);
   if (document.activeElement !== $("end")) $("end").value = S.span.end.toFixed(1);
   const fp = suggested(track(S.trackId));
   const onFeatured = fp && Math.abs(fp.start - S.span.start) < 0.05 && Math.abs(fp.end - S.span.end) < 0.05;
-  const cue = onFeatured ? "Starting phrase: the first statement of this track's melody. Drag the waveform or type times to choose another."
-    : S.spanSource === "default" ? "Starting phrase: the first seconds of the track. Drag the waveform or type times to mark the melody you want."
-    : "Your phrase.";
-  $("span-len").textContent = `${fmt(S.span.start)} to ${fmt(S.span.end)} (${(S.span.end - S.span.start).toFixed(1)} s). ${cue}`;
+  const cue = onFeatured ? "First statement of the melody. Drag the waveform to choose another."
+    : S.spanSource === "default" ? "Opening seconds. Drag the waveform to mark the melody." : "Your phrase.";
+  $("span-len").textContent = `${(S.span.end - S.span.start).toFixed(1)} s. ${cue}`;
   if (S.mode === "single") { S.sides.A.start = S.span.start; S.sides.A.end = S.span.end; }
 }
 function setSpan(start, end, why) {
@@ -173,11 +165,12 @@ function setSpan(start, end, why) {
 
 function wavePointer() {
   const el = $("wave"); let anchor = null, startX = 0, moved = false;
-  const toSec = (x) => { const r = el.getBoundingClientRect(); return clamp((x - r.left) / r.width, 0, 1) * (track(S.trackId)?.duration_sec || 0); };
+  const toSec = (x) => { const r = el.getBoundingClientRect(); return clamp((x - r.left) / r.width, 0, 1) * (track(shownId())?.duration_sec || 0); };
+  const canMark = () => shownId() === S.trackId && S.active === "A";
   el.addEventListener("pointerdown", (e) => { if (!track(S.trackId)) return; el.setPointerCapture(e.pointerId); anchor = toSec(e.clientX); startX = e.clientX; moved = false; e.preventDefault(); });
   el.addEventListener("pointermove", (e) => {
     if (anchor === null) return;
-    if (!moved && Math.abs(e.clientX - startX) > 4) { moved = true; invalidateQuery(); }
+    if (!moved && canMark() && Math.abs(e.clientX - startX) > 4) { moved = true; invalidateQuery(); }
     if (moved) { const s = toSec(e.clientX); S.span = { start: Math.min(anchor, s), end: Math.max(anchor, s) }; S.spanSource = "user"; renderSpan(); }
   });
   const up = (e) => {
@@ -264,15 +257,17 @@ async function setLoop(on) {
   renderTransport(); announce(on ? "Loop on." : "Loop off.");
 }
 function phaseOf(sd, pos) { return clamp((pos - sd.start) / (sd.end - sd.start), 0, 1); }
-async function switchTo(target) {
-  if (S.mode !== "compare" || target === S.active) return;
+// hear=true (the A/B buttons) also starts the one transport; the T key keeps the current play state.
+async function switchTo(target, hear = false) {
+  if (S.mode !== "compare") return;
+  if (target === S.active) { if (hear && !wantsPlay()) togglePlay(); return; }
   const from = side(), p = currentPos();
   const phase = phaseOf(from, p);
-  const was = wantsPlay();
+  const was = wantsPlay() || hear;
   if (S.playing) S.pos = p;
   A.intent++; A.pending = false;  // a play or switch still loading for the other side is now obsolete
   S.active = target;
-  syncPlaybackError();
+  syncPlaybackError(); renderTrack();
   const to = side();
   const np = to.start + phase * (to.end - to.start);
   const t = track(to.trackId);
@@ -282,16 +277,14 @@ async function switchTo(target) {
 
 function renderTransport() {
   const lab = S.playing ? "⏸ Pause" : "▶ Play";
-  for (const id of ["play", "cmp-play"]) { $(id).textContent = lab; $(id).setAttribute("aria-label", S.playing ? "Pause" : "Play"); }
-  $("loop").setAttribute("aria-pressed", String(S.loop)); $("cmp-loop").setAttribute("aria-pressed", String(S.loop));
+  $("play").textContent = lab; $("play").setAttribute("aria-label", S.playing ? "Pause" : "Play");
+  $("loop").setAttribute("aria-pressed", String(S.loop));
   $("side-a").setAttribute("aria-pressed", String(S.active === "A")); $("side-b").setAttribute("aria-pressed", String(S.active === "B"));
 }
 function tick() {
-  const t = track(S.sides[S.active]?.trackId || S.trackId);
-  const p = currentPos();
-  $("pos").textContent = fmt(p);
-  if (S.mode === "single" && t) $("head").style.left = `${(p / (t.duration_sec || 1)) * 100}%`;
-  if (S.mode === "compare") { const sd = side(); $("cmp-pos").textContent = `${S.active} at ${fmt(p)} · ${Math.round(phaseOf(sd, p) * 100)}% through the phrase`; }
+  const t = track(shownId()), p = currentPos();
+  $("pos").textContent = S.mode === "compare" ? `${S.active} ${fmt(p)} · ${Math.round(phaseOf(side(), p) * 100)}% through the phrase` : fmt(p);
+  if (t) $("head").style.left = `${(p / (t.duration_sec || 1)) * 100}%`;
   requestAnimationFrame(tick);
 }
 
@@ -343,7 +336,7 @@ function abandonSearch() {
 // availability messages survive a query change.
 function clearOutcome() {
   S.result = null; $("matches").innerHTML = ""; $("res-actions").innerHTML = "";
-  $("closest").hidden = true; $("closest-list").innerHTML = "";
+  $("closest").hidden = true; $("closest-list").innerHTML = ""; $("b-credit").textContent = "";
   $("evidence-body").textContent = IDLE_EVIDENCE;
 }
 function clearResults() { clearOutcome(); setStatus("", "·", IDLE_STATUS, "idle"); }
@@ -369,7 +362,7 @@ async function find() {
   // never shown next to a search that has not answered yet.
   clearOutcome(); exitCompare(); clearAlert("search");
   $("evidence-body").textContent = "Searching. The score, threshold and alignment appear when the search finishes.";
-  setStatus("", "◌", `Searching ${S.library.length - 1} tracks…`);
+  setStatus("", "◌", `Searching the other recordings…`);
   announce(`Searching for ${fmt(req.start_sec)} to ${fmt(req.end_sec)}.`);
   let res;
   try {
@@ -396,22 +389,19 @@ function renderResult(req, res) {
   let text = res.message;
   if (res.status === "matched") {
     const best = res.matches[0];
-    text = `${res.matches.length} match${res.matches.length > 1 ? "es" : ""} in ${res.searched} searched tracks.`;
-    res.matches.forEach((m, i) => {
-      const li = document.createElement("li"); li.className = "match";
-      const strong = m.strength === "strong";
-      li.innerHTML = `<div><div class="title">${i + 1}. ${esc(m.title)}</div>
-        <div class="detail">${fmt(m.start_sec)} to ${fmt(m.end_sec)} · <span class="strength">${strong ? "● Strong match" : "◐ Possible match"}</span> · ${plainShift(m.key_shift_semitones)} · ${plainTempo(m.tempo_ratio)}</div>
-        <div class="detail">${esc(m.attribution)}</div></div>`;
-      const b = document.createElement("button"); b.type = "button"; b.className = "btn primary"; b.textContent = "Compare A/B";
+    res.matches.forEach((m, i) => {  // every match, in the details panel; the best one is already loaded as B
+      const li = document.createElement("li");
+      li.innerHTML = `${esc(m.title)} ${fmt(m.start_sec)} to ${fmt(m.end_sec)} · ${m.strength === "strong" ? "strong" : "possible"} · ${plainShift(m.key_shift_semitones)} · ${plainTempo(m.tempo_ratio)}`;
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "Use as B";
       b.setAttribute("aria-label", `Compare with ${m.title} at ${fmt(m.start_sec)}`);
       b.addEventListener("click", () => enterCompare(m, true));
       li.append(b); ol.append(li);
     });
+    const more = res.matches.length > 1 ? ` ${res.matches.length - 1} more in details.` : "";
+    text = `${best.strength === "strong" ? "Strong" : "Possible"} match in ${best.title} at ${fmt(best.start_sec)}, ${plainShift(best.key_shift_semitones)}, ${plainTempo(best.tempo_ratio)}.${more}`;
     setStatus(kind, icon, text);
-    announce(`${text} Best: ${best.title}, ${words(best.start_sec)} to ${words(best.end_sec)}, ${best.strength === "strong" ? "strong" : "possible"} match, ${plainShift(best.key_shift_semitones)}.`);
+    announce(`${text} Press B to hear it.`);
     enterCompare(best, false);
-    $("res-h").focus?.();
   } else {
     if (res.status === "no_reliable_match") text = `No reliable match in ${res.searched} searched tracks. The closest candidate did not pass the threshold.`;
     if (res.status === "indexing" && res.progress) text = `The library is still being prepared for search (${res.progress.done} of ${res.progress.total}). Try again in a moment.`;
@@ -422,7 +412,6 @@ function renderResult(req, res) {
     const fp = suggested(track(S.trackId));
     if (fp && ["no_reliable_match", "query_too_short_or_ambiguous"].includes(res.status) && (Math.abs(fp.start - S.span.start) > 0.05 || Math.abs(fp.end - S.span.end) > 0.05))
       addAction(`Use the melody's first phrase (${fmt(fp.start)} to ${fmt(fp.end)})`, () => { setSpan(fp.start, fp.end, "suggested"); find(); });
-    if (res.status === "no_reliable_match") addAction("Try another phrase", () => { $("start").focus(); });
     if (["failed", "indexing"].includes(res.status)) addAction(res.status === "failed" ? "Retry search" : "Check again", find);
     if (res.status === "failed") alertMsg(text, "search"); else announce(text);
     exitCompare();
@@ -440,7 +429,7 @@ function renderEvidence(res) {
     ["Alignment", top ? `${plainShift(top.key_shift_semitones)}, target span ${top.alignment_ratio}× the query length` : "n/a"],
     ["Excluded", (res.excluded || []).map((e) => `${e.track_id} (${e.why})`).join("; ") || "none"],
     ["Index version", res.index_version], ["Config", res.config_hash], ["Search time", `${res.elapsed_ms} ms`]];
-  $("evidence-body").innerHTML = `<dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+  $("evidence-body").innerHTML = `<p>Why this result:</p><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
     <p>Matching compares pitch-class patterns across all 12 keys and a range of tempos, then refines the timing with constrained alignment. It does not say anything about who wrote what.</p>`;
 }
 
@@ -452,47 +441,42 @@ function enterCompare(m, user) {
   S.sides = { A: { trackId: S.trackId, start: S.span.start, end: S.span.end, title: q.title }, B: { trackId: m.track_id, start: m.start_sec, end: m.end_sec, title: m.title } };
   S.active = user ? "B" : "A"; S.loop = true; S.pos = side().start;
   syncPlaybackError();
-  $("side-a-text").textContent = `${q.title} · ${fmt(S.span.start)} to ${fmt(S.span.end)}`;
-  $("side-b-text").textContent = `${m.title} · ${fmt(m.start_sec)} to ${fmt(m.end_sec)}`;
-  $("compare").hidden = false; renderTransport();
-  if (user) { announce(`Ready to compare. B is ${m.title} at ${fmt(m.start_sec)}. Press play.`); $("cmp-play").focus(); }
+  $("side-a-text").textContent = `Your phrase ${fmt(S.span.start)}–${fmt(S.span.end)}`;
+  $("side-b-text").textContent = `Match ${fmt(m.start_sec)}–${fmt(m.end_sec)}`;
+  $("side-a").setAttribute("aria-label", `Hear A, ${q.title}, ${fmt(S.span.start)} to ${fmt(S.span.end)}`);
+  $("side-b").setAttribute("aria-label", `Hear B, ${m.title}, ${fmt(m.start_sec)} to ${fmt(m.end_sec)}`);
+  $("b-credit").textContent = `B: ${m.title}${m.attribution ? " · " + m.attribution : ""}`;
+  $("sides").hidden = false; renderTransport(); renderTrack();
+  if (user) { announce(`B is now ${m.title} at ${fmt(m.start_sec)}. Press Play.`); $("side-b").focus(); }
 }
 function exitCompare() {
   if (S.mode !== "compare") return;
   stop(); S.mode = "single"; S.active = "A";
   S.sides = { A: { trackId: S.trackId, start: S.span.start, end: S.span.end, title: track(S.trackId)?.title }, B: null };
   syncPlaybackError();
-  $("compare").hidden = true; renderTransport();
+  $("sides").hidden = true; $("b-credit").textContent = ""; renderTransport(); renderTrack();
 }
 
 // ---------- wiring ----------
 function wire() {
-  $("play").addEventListener("click", togglePlay); $("cmp-play").addEventListener("click", togglePlay);
-  $("loop").addEventListener("click", () => setLoop(!S.loop)); $("cmp-loop").addEventListener("click", () => setLoop(!S.loop));
-  $("toggle").addEventListener("click", () => switchTo(S.active === "A" ? "B" : "A"));
-  $("side-a").addEventListener("click", () => switchTo("A")); $("side-b").addEventListener("click", () => switchTo("B"));
+  $("play").addEventListener("click", togglePlay);
+  $("loop").addEventListener("click", () => setLoop(!S.loop));
+  $("side-a").addEventListener("click", () => switchTo("A", true)); $("side-b").addEventListener("click", () => switchTo("B", true));
   $("find").addEventListener("click", find);
-  $("set-start").addEventListener("click", () => setSpan(currentPos(), Math.max(S.span.end, currentPos() + MIN_SPAN), "set"));
-  $("set-end").addEventListener("click", () => setSpan(Math.min(S.span.start, currentPos() - MIN_SPAN), currentPos(), "set"));
+  $("track").addEventListener("change", (e) => selectTrack(e.target.value, true));
   for (const id of ["start", "end"]) $(id).addEventListener("change", () => setSpan(Number($("start").value), Number($("end").value), "typed"));
-  document.querySelectorAll("[data-nudge]").forEach((b) => b.addEventListener("click", () => {
-    const d = Number(b.dataset.d);
-    if (b.dataset.nudge === "start") setSpan(S.span.start + d, S.span.end, "nudge"); else setSpan(S.span.start, S.span.end + d, "nudge");
-  }));
   $("keys-on").addEventListener("change", (e) => { S.keysOn = e.target.checked; });
-  const scoped = ["player", "results", "compare"];
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && S.abort) { S.abort.abort(); return; }
     if (!S.keysOn || e.metaKey || e.ctrlKey || e.altKey) return;
-    const inScope = scoped.some((id) => $(id).contains(document.activeElement));
-    const typing = document.activeElement?.tagName === "INPUT";
-    if (!inScope || typing) return;
-    const k = e.key.toLowerCase();
-    if (k === " " && !["BUTTON", "SUMMARY"].includes(document.activeElement?.tagName)) { e.preventDefault(); togglePlay(); }
-    else if (k === "[") $("set-start").click();
-    else if (k === "]") $("set-end").click();
+    const a = document.activeElement, inScope = a === document.body || $("player").contains(a);
+    if (!inScope || ["INPUT", "SELECT"].includes(a?.tagName)) return;
+    const k = e.key.toLowerCase(), p = currentPos();
+    if (k === " " && !["BUTTON", "SUMMARY"].includes(a?.tagName)) { e.preventDefault(); togglePlay(); }
+    else if (k === "[" && S.mode === "single") setSpan(p, Math.max(S.span.end, p + MIN_SPAN), "set");
+    else if (k === "]" && S.mode === "single") setSpan(Math.min(S.span.start, p - MIN_SPAN), p, "set");
     else if (k === "f") find();
-    else if (k === "t") $("toggle").click();
+    else if (k === "t") switchTo(S.active === "A" ? "B" : "A");
     else if (k === "l") setLoop(!S.loop);
   });
   window.addEventListener("resize", drawWave);
