@@ -1,0 +1,25 @@
+{
+ "alpha_upper": 0.9,
+ "tau_abs": 0.8605,
+ "tau_margin": 0.0,
+ "tau_strong": 0.8839,
+ "min_query_sec": 2.0,
+ "max_query_sec": 30.0,
+ "min_active_fraction": 0.5,
+ "min_variation": 0.01,
+ "ratio_bounds": [
+  0.5,
+  2.0
+ ],
+ "dtw_band_frames": 6,
+ "calibration": {
+  "method": "midpoint between the highest non-matching and lowest matching candidate similarity",
+  "queries": 7,
+  "positive_candidates": 4,
+  "negative_candidates": 31,
+  "min_positive": 0.8839,
+  "max_negative": 0.8371,
+  "feature_version": "pc2stream-v2",
+  "note": "Calibrated on the same 7 development queries it is checked against. Not a held-out estimate."
+ }
+}

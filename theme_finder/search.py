@@ -1,0 +1,187 @@
+"""The single retrieval entry point shared by the HTTP API and the CLI benchmark.
+
+search(index, request, config) never reads annotations, queries or family
+labels. Its only inputs are the indexed audio features, the request and the
+frozen config (thresholds calibrated offline by theme_finder.calibrate).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import time
+import uuid
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from . import features as F
+from .align import banded_dtw, rigid_search
+from .index import Index
+
+CONFIG_PATH = Path(__file__).resolve().parent.parent / "data" / "dev" / "retrieval_config.json"
+
+STATUS_TEXT = {
+    "matched": "Found where this phrase comes back.",
+    "no_reliable_match": "No reliable match in the searched tracks. Try widening the phrase or choosing another one.",
+    "query_too_short_or_ambiguous": "This selection is too short or too uniform to search. Widen the phrase.",
+    "invalid_query": "The selected span is outside this recording.",
+    "indexing": "The library is still being prepared for search.",
+    "not_indexed": "This recording is not in the search index.",
+    "unavailable": "This recording is unavailable, so it cannot be played or searched.",
+    "index_empty": "The library is empty. Add rights-cleared recordings to the catalog to search.",
+    "failed": "Search failed. This is a problem with the app, not with the phrase you chose.",
+}
+
+
+@dataclass
+class SearchRequest:
+    track_id: str
+    start_sec: float
+    end_sec: float
+    max_results: int = 5
+    include_duplicates: bool = False
+    remove_track_ids: list = field(default_factory=list)  # benchmark: search a reduced catalog
+
+
+def load_config(path: Path = CONFIG_PATH) -> dict:
+    return json.loads(Path(path).read_text())
+
+
+def config_hash(config: dict) -> str:
+    return hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def _result(status: str, req: SearchRequest | None, config: dict, index_version: str, **extra) -> dict:
+    out = {"status": status, "message": STATUS_TEXT[status],
+           "request": asdict(req) if req else None,
+           "index_version": index_version, "config_hash": config_hash(config),
+           "thresholds": {k: config[k] for k in ("tau_abs", "tau_margin", "tau_strong")},
+           "searched": 0, "pending": [], "excluded": [], "unavailable": [],
+           "matches": [], "candidates": [], "error_id": None, "progress": None, "reason": ""}
+    out.update(extra)
+    return out
+
+
+def _fmt_shift(k: int) -> int:
+    return k - 12 if k > 6 else k
+
+
+def search(index: Index, req: SearchRequest, config: dict, fault: str | None = None) -> dict:
+    t0 = time.perf_counter()
+    try:
+        if fault == "search":
+            raise RuntimeError("injected internal failure (fault injection enabled)")
+        out = _search(index, req, config)
+    except Exception as exc:
+        out = _result("failed", req, config, getattr(index, "version", "?"),
+                      error_id=uuid.uuid4().hex[:8], reason=f"{type(exc).__name__}: {exc}")
+    out["elapsed_ms"] = round((time.perf_counter() - t0) * 1000, 2)
+    return out
+
+
+def _search(index: Index, req: SearchRequest, config: dict) -> dict:
+    snap = index.snapshot()
+    ver = snap["index_version"]
+    if snap["total"] == 0:
+        return _result("index_empty", req, config, ver)
+    with index.lock:
+        records = dict(index.tracks)
+    q = records.get(req.track_id)
+    if q is None:
+        return _result("not_indexed", req, config, ver, reason="unknown track id")
+    if q.status == "unavailable":
+        return _result("unavailable", req, config, ver, reason=q.reason)
+    if q.status in ("pending", "indexing"):
+        return _result("indexing", req, config, ver, progress={"done": snap["done"], "total": snap["total"]})
+    if q.status != "indexed":
+        return _result("not_indexed", req, config, ver, reason=q.reason)
+
+    dur = q.meta["duration_sec"]
+    s, e = float(req.start_sec), float(req.end_sec)
+    if not (math.isfinite(s) and math.isfinite(e)) or s < 0 or e > dur + 1e-6 or s >= e:
+        return _result("invalid_query", req, config, ver, reason=f"span must satisfy 0 <= start < end <= {dur}")
+    span = e - s
+    if span < config["min_query_sec"]:
+        return _result("query_too_short_or_ambiguous", req, config, ver, reason=f"span {span:.2f}s shorter than {config['min_query_sec']}s")
+    if span > config["max_query_sec"]:
+        return _result("query_too_short_or_ambiguous", req, config, ver, reason=f"span {span:.2f}s longer than {config['max_query_sec']}s")
+    n0, n1 = int(round(s * F.FPS)), int(round(e * F.FPS))
+    qf = {k: q.feats[k][n0:n1] for k in ("full", "upper", "active")}
+    active = float(np.mean(qf["active"])) if len(qf["active"]) else 0.0
+    full = qf["full"]
+    variation = float(np.mean(1.0 - np.sum(full[1:] * full[:-1], axis=1))) if len(full) > 1 else 0.0
+    info = {"active_fraction": round(active, 3), "variation": round(variation, 4)}
+    if active < config["min_active_fraction"] or variation < config["min_variation"]:
+        return _result("query_too_short_or_ambiguous", req, config, ver, query_info=info,
+                       reason="selection is mostly silent or a single sustained sound")
+
+    excluded, pending, unavailable, eligible = [], [], [], []
+    for tid, r in records.items():
+        if tid == req.track_id:
+            excluded.append({"track_id": tid, "why": "query recording"})
+        elif tid in req.remove_track_ids:
+            excluded.append({"track_id": tid, "why": "removed from catalog for this benchmark query"})
+        elif r.status in ("pending", "indexing"):
+            pending.append(tid)
+        elif r.status != "indexed":
+            unavailable.append({"track_id": tid, "why": r.reason})
+        elif not req.include_duplicates and r.dup_group == q.dup_group:
+            excluded.append({"track_id": tid, "why": "duplicate or near-duplicate of the query recording"})
+        else:
+            eligible.append(r)
+
+    cands = []
+    for r in eligible:
+        rsim, ratio, shift, m0 = rigid_search(qf, r.feats, config["alpha_upper"])
+        al = banded_dtw(qf, r.feats, config["alpha_upper"], shift, ratio, m0, config["dtw_band_frames"])
+        sim = rsim
+        qlen, tlen = n1 - n0, al.end - al.start + 1
+        step = max(1, len(al.path) // 24)
+        path = [[round((n0 + a) / F.FPS, 2), round(b / F.FPS, 2)] for a, b in al.path[::step]]
+        cands.append({"track_id": r.meta["track_id"], "title": r.meta["title"],
+                      "start_sec": round(al.start / F.FPS, 2), "end_sec": round((al.end + 1) / F.FPS, 2),
+                      "similarity": round(sim, 4), "dtw_similarity": round(1.0 - al.cost, 4),
+                      "transposition_semitones": al.shift, "key_shift_semitones": _fmt_shift(al.shift),
+                      "tempo_ratio": round(qlen / tlen, 3), "alignment_ratio": round(tlen / qlen, 3),
+                      "path": path, "attribution": r.meta.get("attribution_text", ""), "dup_group": r.dup_group})
+    cands.sort(key=lambda c: (-c["similarity"], c["track_id"]))
+    sims = [c["similarity"] for c in cands]
+    lo, hi = config["ratio_bounds"]
+    for i, c in enumerate(cands):
+        others = sims[:i] + sims[i + 1:]
+        bg = float(np.median(others)) if others else 0.0
+        c["rank"] = i + 1
+        c["background_median"] = round(bg, 4)
+        c["margin_over_background"] = round(c["similarity"] - bg, 4)
+        fails = []
+        if c["similarity"] < config["tau_abs"]:
+            fails.append("similarity below admission threshold")
+        if c["margin_over_background"] < config["tau_margin"]:
+            fails.append("does not stand out from the rest of the catalog")
+        if not lo <= c["alignment_ratio"] <= hi:
+            fails.append("implausible tempo change")
+        c["gate_failures"] = fails
+        c["admitted"] = not fails
+        c["strength"] = ("strong" if c["similarity"] >= config["tau_strong"] else "possible") if c["admitted"] else "below_threshold"
+    matches, seen = [], {}
+    for c in cands:  # show one playable row per duplicate group; list the copies on it
+        if not c["admitted"]:
+            continue
+        if c["dup_group"] in seen:
+            seen[c["dup_group"]]["duplicates"].append(c["track_id"])
+            continue
+        row = dict(c, duplicates=[])
+        seen[c["dup_group"]] = row
+        matches.append(row)
+    matches = matches[: req.max_results]
+    status = "matched" if matches else "no_reliable_match"
+    return _result(status, req, config, ver, searched=len(eligible), pending=sorted(pending), excluded=excluded,
+                   unavailable=unavailable, matches=matches, candidates=cands, query_info=info,
+                   catalog=snap["total"])
+
+
+def comparable(result: dict) -> dict:
+    """The result without wall-clock fields, for shared-path identity checks."""
+    return {k: v for k, v in result.items() if k not in ("elapsed_ms", "error_id")}

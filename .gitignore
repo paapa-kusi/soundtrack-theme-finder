@@ -11,3 +11,4 @@ dist/
 .pytest_cache/
 # Audio caches and large generated files are listed by the data lane in data/README.md
 .DS_Store
+.cache/
