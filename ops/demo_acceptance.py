@@ -302,6 +302,9 @@ def main() -> int:
             trans = [c for n, c in byname.items() if n.startswith("transport:")]
             gate("transport: a held Play never starts or reports after comparison exit, track change, switch, seek or a newer Play; V4 repro, then audible playback (browser)",
                  len(trans) == 7 and all(c["ok"] for c in trans), checks=trans, count=len(trans))
+            rec = [c for n, c in byname.items() if n.startswith("playback recovery:")]
+            gate("playback recovery: a failed Play keeps its status and alert until the same recording plays audibly, then restores the search status; newer search errors and obsolete retries are untouched (browser)",
+                 len(rec) == 6 and all(c["ok"] for c in rec), checks=rec, count=len(rec))
             gate("real-browser journey (keyboard, A/B phase, loop, touch, mobile, states, recording)", br.returncode == 0 and res.get("ok"),
                  failed=failed, checks=len(res.get("checks", [])))
     finally:

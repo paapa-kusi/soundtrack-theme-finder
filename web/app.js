@@ -32,9 +32,11 @@ const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 let annTimer = null;
 function announce(msg) { const el = $("announcer"); clearTimeout(annTimer); el.textContent = ""; annTimer = setTimeout(() => { el.textContent = msg; }, 30); }
 function silence() { clearTimeout(annTimer); annTimer = null; $("announcer").textContent = ""; }
-let alertTimer = null;
-function alertMsg(msg) { const el = $("alerter"); clearTimeout(alertTimer); el.textContent = ""; alertTimer = setTimeout(() => { el.textContent = msg; }, 30); }
-function clearAlert() { clearTimeout(alertTimer); alertTimer = null; $("alerter").textContent = ""; }
+// The alert region has one owner at a time: "search" (a failed search) or "playback" (a failed Play).
+// clearAlert(owner) clears only that owner's alert, so recovering one never silences the other.
+let alertTimer = null, alertOwner = null;
+function alertMsg(msg, owner = "search") { const el = $("alerter"); clearTimeout(alertTimer); el.textContent = ""; alertOwner = owner; alertTimer = setTimeout(() => { el.textContent = msg; }, 30); }
+function clearAlert(owner) { if (owner && alertOwner !== owner) return; clearTimeout(alertTimer); alertTimer = null; alertOwner = null; $("alerter").textContent = ""; }
 
 // ---------- library ----------
 async function loadLibrary() {
@@ -215,7 +217,7 @@ async function startAt(pos, fade = true, tok = claimIntent()) {
   catch {
     if (!current(tok)) return false;
     A.pending = false; stopSource(); S.playing = false;
-    setStatus("bad", "⚠", "This recording is unavailable, so it cannot be played.", "audio"); alertMsg("Playback unavailable for this recording.");
+    showPlaybackError(sd.trackId);
     renderTransport(); return false;
   }
   if (!current(tok) || side() !== sd) return false;
@@ -231,6 +233,7 @@ async function startAt(pos, fade = true, tok = claimIntent()) {
   src.connect(A.gain); src.start(now, pos);
   src.onended = () => { if (A.src === src) { S.pos = 0; S.playing = false; A.src = null; renderTransport(); } };
   A.src = src; A.startedAt = now; A.startPos = pos; A.loopRange = lr; S.playing = true; S.pos = pos;
+  clearPlaybackError(sd.trackId);  // this recording now plays, so its own earlier failure no longer holds
   renderTransport();
   return true;
 }
@@ -267,6 +270,7 @@ async function switchTo(target) {
   if (S.playing) S.pos = p;
   A.intent++; A.pending = false;  // a play or switch still loading for the other side is now obsolete
   S.active = target;
+  syncPlaybackError();
   const to = side();
   const np = to.start + phase * (to.end - to.start);
   const t = track(to.trackId);
@@ -294,10 +298,30 @@ const STATUS_UI = {
   matched: ["ok", "✓"], no_reliable_match: ["warn", "○"], query_too_short_or_ambiguous: ["warn", "↔"], invalid_query: ["warn", "↔"],
   indexing: ["warn", "◌"], not_indexed: ["warn", "◌"], unavailable: ["bad", "⚠"], index_empty: ["warn", "∅"], failed: ["bad", "✕"],
 };
-// source says what the status line describes: "search" (a search or its outcome), "idle", "track" (the
-// selected track is unavailable) or "audio" (playback failed). Only search text belongs to a query.
-function setStatus(kind, icon, text, source = "search") { const el = $("res-status"); el.dataset.kind = kind; el.querySelector(".icon").textContent = icon; el.querySelector(".text").textContent = text; S.statusSource = source; }
+// The status line shows a playback failure, when there is one, over a base status. The base says what
+// the rest of the page describes: "search" (a search or its outcome), "idle" or "track" (the selected
+// track is unavailable). Only search text belongs to a query. A playback failure ({trackId}) belongs to
+// the recording that failed: it stays until that recording actually starts playing, the failed recording
+// stops being the one Play would load, or a newer status replaces it. Its alert has the same lifetime.
+// S.statusSource names what the line currently shows ("audio" for a playback failure).
 const IDLE_STATUS = "Mark a phrase and press Find this theme.";
+const ST = { base: { kind: "", icon: "·", text: IDLE_STATUS, source: "idle" }, play: null };
+const PLAY_ERROR = { kind: "bad", icon: "⚠", text: "This recording is unavailable, so it cannot be played.", source: "audio" };
+function paintStatus() {
+  const s = ST.play ? PLAY_ERROR : ST.base, el = $("res-status");
+  el.dataset.kind = s.kind; el.querySelector(".icon").textContent = s.icon; el.querySelector(".text").textContent = s.text; S.statusSource = s.source;
+}
+// A new base status is newer than any playback failure, so it replaces it (and its alert).
+function setStatus(kind, icon, text, source = "search") { ST.base = { kind, icon, text, source }; if (ST.play) { ST.play = null; clearAlert("playback"); } paintStatus(); }
+// Replace only the base, keeping a playback failure that is still true for the active recording.
+function setBaseStatus(kind, icon, text, source) { ST.base = { kind, icon, text, source }; paintStatus(); }
+function showPlaybackError(trackId) { ST.play = { trackId }; paintStatus(); alertMsg("Playback unavailable for this recording.", "playback"); }
+function clearPlaybackError(trackId) {
+  if (!ST.play || (trackId !== undefined && ST.play.trackId !== trackId)) return;
+  ST.play = null; clearAlert("playback"); paintStatus();
+}
+// Called whenever the active recording changes: a failure for a recording Play would no longer load goes.
+function syncPlaybackError() { if (ST.play && ST.play.trackId !== side()?.trackId) clearPlaybackError(); }
 const IDLE_EVIDENCE = "Run a search to see the score, threshold and alignment.";
 // Abandon an in-flight search. Invalidates its sequence number (so a late reply or abort is ignored),
 // cancels the request and clears the busy flag and the pending "Searching for…" announcement.
@@ -324,12 +348,12 @@ function clearResults() { clearOutcome(); setStatus("", "·", IDLE_STATUS, "idle
 // and an announcement or alert about the old outcome.
 function invalidateQuery() {
   const pending = abandonSearch();
-  const shown = S.result !== null || S.statusSource === "search";
+  const shown = S.result !== null || ST.base.source === "search";
   S.selVersion++;
   clearOutcome();
-  if (S.statusSource === "search") setStatus("", "·", IDLE_STATUS, "idle");
+  if (ST.base.source === "search") setBaseStatus("", "·", IDLE_STATUS, "idle");
   exitCompare();
-  if (shown || pending) { silence(); clearAlert(); }
+  if (shown || pending) { silence(); clearAlert("search"); }
 }
 async function find() {
   const t = track(S.trackId); if (!t || $("find").disabled) return;
@@ -339,7 +363,7 @@ async function find() {
   $("results").setAttribute("aria-busy", "true");
   // A repeat search replaces the previous outcome at once, so its status, evidence and comparison are
   // never shown next to a search that has not answered yet.
-  clearOutcome(); exitCompare(); clearAlert();
+  clearOutcome(); exitCompare(); clearAlert("search");
   $("evidence-body").textContent = "Searching. The score, threshold and alignment appear when the search finishes.";
   setStatus("", "◌", `Searching ${S.library.length - 1} tracks…`);
   announce(`Searching for ${fmt(req.start_sec)} to ${fmt(req.end_sec)}.`);
@@ -396,7 +420,7 @@ function renderResult(req, res) {
       addAction(`Use the melody's first phrase (${fmt(fp.start)} to ${fmt(fp.end)})`, () => { setSpan(fp.start, fp.end, "suggested"); find(); });
     if (res.status === "no_reliable_match") addAction("Try another phrase", () => { $("start").focus(); });
     if (["failed", "indexing"].includes(res.status)) addAction(res.status === "failed" ? "Retry search" : "Check again", find);
-    if (res.status === "failed") alertMsg(text); else announce(text);
+    if (res.status === "failed") alertMsg(text, "search"); else announce(text);
     exitCompare();
   }
   const below = (res.candidates || []).filter((c) => !c.admitted).slice(0, 3);
@@ -423,6 +447,7 @@ function enterCompare(m, user) {
   S.mode = "compare";
   S.sides = { A: { trackId: S.trackId, start: S.span.start, end: S.span.end, title: q.title }, B: { trackId: m.track_id, start: m.start_sec, end: m.end_sec, title: m.title } };
   S.active = user ? "B" : "A"; S.loop = true; S.pos = side().start;
+  syncPlaybackError();
   $("side-a-text").textContent = `${q.title} · ${fmt(S.span.start)} to ${fmt(S.span.end)}`;
   $("side-b-text").textContent = `${m.title} · ${fmt(m.start_sec)} to ${fmt(m.end_sec)}`;
   $("compare").hidden = false; renderTransport();
@@ -432,6 +457,7 @@ function exitCompare() {
   if (S.mode !== "compare") return;
   stop(); S.mode = "single"; S.active = "A";
   S.sides = { A: { trackId: S.trackId, start: S.span.start, end: S.span.end, title: track(S.trackId)?.title }, B: null };
+  syncPlaybackError();
   $("compare").hidden = true; renderTransport();
 }
 
@@ -475,7 +501,7 @@ window.__stf = {
     phase: S.sides[S.active] ? phaseOf(S.sides[S.active], currentPos()) : null, sides: JSON.parse(JSON.stringify(S.sides)),
     span: { ...S.span }, ctxState: A.ctx ? A.ctx.state : "none", ctxTime: A.ctx ? A.ctx.currentTime : 0,
     result: S.result ? { status: S.result.res.status, req: S.result.req, first: S.result.res.matches?.[0] || null } : null,
-    searchSeq: S.searchSeq, intent: A.intent, pending: A.pending }),
+    searchSeq: S.searchSeq, intent: A.intent, pending: A.pending, statusSource: S.statusSource, playbackError: ST.play ? { ...ST.play } : null }),
   // RMS of the decoded audio actually loaded for playback, to prove the span is audible.
   rms: (id, a, b) => { const buf = A.buffers.get(id); if (!buf) return null; const d = buf.getChannelData(0);
     const i0 = Math.floor(a * buf.sampleRate), i1 = Math.floor(b * buf.sampleRate); let s = 0;

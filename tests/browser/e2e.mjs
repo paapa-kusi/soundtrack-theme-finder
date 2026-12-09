@@ -616,6 +616,115 @@ await mctx.close();
     check("transport: explicit pause after the replaced Play stops output", !paused.playing && !paused.pending && silent < 1e-4, { paused, output_rms: silent });
     await p.close();
   } catch (e) { check(`transport: case 5 ran to completion`, false, { error: String(e).slice(0, 400) }); }
+
+  // ---------------- Playback failure recovery (V5 regression) ----------------
+  // A failed Play owns its status text and alert. They stay while retries fail, and an actual audible
+  // retry of the same recording clears them and restores the search status underneath. They never hide
+  // or clear a newer search failure, and an obsolete retry neither reports nor clears anything.
+  const pv = async (p) => ({ ...(await tv(p)), statusSource: await p.evaluate(() => window.__stf.state().statusSource),
+    playbackError: await p.evaluate(() => window.__stf.state().playbackError), evidence: await p.locator("#evidence-body").textContent() });
+  // A fresh match with B (Lantern Siege) as the active side; its audio fails while ctl.bad is true.
+  async function failingB(mode) {
+    const p = await openT();
+    await find(p);
+    await p.click("#side-b");
+    const ctl = { bad: true, failed: 0 };
+    await p.route("**/audio/lantern_boss", async (route) => {
+      if (!ctl.bad) return route.fallback();
+      ctl.failed++;
+      if (mode === "wav") return route.fulfill({ status: 200, contentType: "audio/wav", body: Buffer.from("RIFF\x24\x00\x00\x00WAVEjunk-not-a-wav") });
+      return route.abort("failed");
+    });
+    const matched = await pv(p);
+    await p.click("#cmp-play");
+    await p.waitForFunction(() => /Playback unavailable/.test(document.querySelector("#alerter").textContent), null, { timeout: 10000 });
+    const failed = await pv(p);
+    return { p, ctl, matched, failed };
+  }
+  const errShown = (v) => /unavailable, so it cannot be played/.test(v.status) && /Playback unavailable/.test(v.alerter) && !v.playing && !v.pending && v.starts === 0;
+  const keptSearch = (v, m) => v.result === "matched" && v.evidence === m.evidence && !v.compareHidden;
+  async function recovers(name, mode) {
+    try {
+      const { p, ctl, matched, failed } = await failingB(mode);
+      // A retry that fails again keeps (and re-raises) the failure.
+      await p.evaluate(() => { document.querySelector("#alerter").textContent = ""; });
+      await p.click("#cmp-play");
+      await p.waitForFunction(() => /Playback unavailable/.test(document.querySelector("#alerter").textContent), null, { timeout: 10000 });
+      const again = await pv(p);
+      ctl.bad = false;
+      const retry = await legitPlay(p, "#cmp-play");
+      await sleep(1000);
+      const settled = await pv(p); const level = await outPeak(p, 300);
+      check(`playback recovery: ${name}: failure shows while retries fail, then audible retry clears its own status and alert and restores the match summary`,
+        matched.status === "1 match in 4 searched tracks." && errShown(failed) && keptSearch(failed, matched) && errShown(again) && keptSearch(again, matched) && ctl.failed >= 2
+          && retry.started === 1 && retry.playing && retry.active === "B" && retry.level > 0.005 && /Playing B, Lantern Siege/.test(retry.announcer)
+          && settled.playing && settled.status === matched.status && settled.statusSource === "search" && settled.alerter === "" && settled.playbackError === null
+          && keptSearch(settled, matched) && level > 0.005,
+        { matched_status: matched.status, failed, again, retry, settled, output_rms: level, failed_requests: ctl.failed });
+      await p.click("#cmp-play"); await p.close();
+    } catch (e) { check(`playback recovery: ${name}: ran to completion`, false, { error: String(e).slice(0, 400) }); }
+  }
+  await recovers("transient network failure of B's audio", "net");
+  await recovers("transient bad WAV body for B's audio", "wav");
+  const failSearchOnce = (p) => p.route("**/api/search", (route) => route.abort("failed"), { times: 1 });
+  // A newer search failure replaces the playback failure; a later successful Play leaves it alone.
+  try {
+    const { p, ctl, failed } = await failingB("net");
+    await failSearchOnce(p);
+    await p.click("#find");
+    await p.waitForFunction(() => /Search failed/.test(document.querySelector("#res-status .text").textContent), null, { timeout: 10000 });
+    await sleep(100);
+    const sf = await pv(p);
+    ctl.bad = false;
+    const lp = await legitPlay(p);
+    await sleep(300);
+    const after = await pv(p);
+    check("playback recovery: a newer search failure replaces the playback failure and a later audible Play does not clear it",
+      errShown(failed) && /Search failed/.test(sf.status) && /Search failed/.test(sf.alerter) && sf.playbackError === null
+        && lp.started === 1 && lp.playing && lp.level > 0.005 && after.status === sf.status && after.alerter === sf.alerter && after.statusSource === "search",
+      { failed, search_failed: sf, play: lp, after });
+    await p.click("#play"); await p.close();
+  } catch (e) { check("playback recovery: newer search failure case ran to completion", false, { error: String(e).slice(0, 400) }); }
+  // An obsolete retry (held, then made obsolete by a failing search) neither starts, reports nor clears the newer error.
+  try {
+    const { p, ctl, failed } = await failingB("net");
+    ctl.bad = false;
+    const h = await holdAudio(p, "lantern_boss");
+    await p.click("#cmp-play"); await h.arrived;
+    await failSearchOnce(p);
+    await p.click("#find");
+    await p.waitForFunction(() => /Search failed/.test(document.querySelector("#res-status .text").textContent), null, { timeout: 10000 });
+    await sleep(100);
+    const sf = await pv(p);
+    await h.release(); await sleep(750);
+    const after = await pv(p); const level = await outPeak(p, 300);
+    check("playback recovery: an obsolete held retry settles without starting, reporting or clearing the newer search failure",
+      errShown(failed) && /Search failed/.test(sf.status) && after.status === sf.status && /Search failed/.test(after.alerter) && !after.playing && !after.pending
+        && after.starts === 0 && level < 1e-4 && !/Playing/.test(after.announcer),
+      { failed, search_failed: sf, after, output_rms: level });
+    await p.close();
+  } catch (e) { check("playback recovery: obsolete retry case ran to completion", false, { error: String(e).slice(0, 400) }); }
+  // The failure belongs to B's recording: switching to A (paused) or editing the phrase drops it.
+  try {
+    const { p, matched, failed } = await failingB("net");
+    await p.click("#side-a");
+    await sleep(100);
+    const onA = await pv(p);
+    check("playback recovery: switching to A after B's failure shows the match summary and no playback alert",
+      errShown(failed) && onA.active === "A" && !onA.playing && onA.status === matched.status && onA.alerter === "" && onA.playbackError === null && keptSearch(onA, matched),
+      { failed, on_a: onA });
+    await p.click("#side-b");
+    await p.click("#cmp-play");
+    await p.waitForFunction(() => /Playback unavailable/.test(document.querySelector("#alerter").textContent), null, { timeout: 10000 });
+    const again = await pv(p);
+    await typedStart(p, 3.4);
+    await sleep(200);
+    const edited = await pv(p);
+    check("playback recovery: a phrase edit after B's failure clears the comparison, its playback failure and alert",
+      errShown(again) && edited.compareHidden && edited.result === null && /^Mark a phrase/.test(edited.status) && edited.alerter === "" && edited.playbackError === null && !edited.playing,
+      { again, edited });
+    await p.close();
+  } catch (e) { check("playback recovery: side switch and edit case ran to completion", false, { error: String(e).slice(0, 400) }); }
   await ctx.close();
 }
 
