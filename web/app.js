@@ -78,7 +78,7 @@ function selectTrack(id, user) {
   stop();
   invalidateQuery();
   S.trackId = id; S.mode = "single"; S.active = "A"; S.pos = 0;
-  // Opening selection: the catalog's featured phrase (first statement of the melody) when it has one,
+  // Opening selection: the catalog's featured phrase (a suggested phrase) when it has one,
   // otherwise the first few seconds. The search itself never sees where the selection came from.
   const fp = suggested(t);
   S.sides = { A: { trackId: id, start: fp ? fp.start : 0, end: fp ? fp.end : Math.min(DEFAULT_SPAN, t.duration_sec || DEFAULT_SPAN), title: t.title }, B: null };
@@ -139,7 +139,7 @@ function renderSpan() {
   if (document.activeElement !== $("end")) $("end").value = S.span.end.toFixed(1);
   const fp = suggested(track(S.trackId));
   const onFeatured = fp && Math.abs(fp.start - S.span.start) < 0.05 && Math.abs(fp.end - S.span.end) < 0.05;
-  const cue = onFeatured ? "First statement of the melody. Drag the waveform to choose another."
+  const cue = onFeatured ? "Suggested phrase. Drag the waveform to choose another."
     : S.spanSource === "default" ? "Opening seconds. Drag the waveform to mark the melody." : "Your phrase.";
   $("span-len").textContent = `${(S.span.end - S.span.start).toFixed(1)} s. ${cue}`;
   if (S.mode === "single") { S.sides.A.start = S.span.start; S.sides.A.end = S.span.end; }
@@ -411,7 +411,7 @@ function renderResult(req, res) {
     if (["no_reliable_match", "query_too_short_or_ambiguous"].includes(res.status)) addAction("Widen phrase by 2 s each side", () => { setSpan(S.span.start - 2, S.span.end + 2, "widen"); find(); });
     const fp = suggested(track(S.trackId));
     if (fp && ["no_reliable_match", "query_too_short_or_ambiguous"].includes(res.status) && (Math.abs(fp.start - S.span.start) > 0.05 || Math.abs(fp.end - S.span.end) > 0.05))
-      addAction(`Use the melody's first phrase (${fmt(fp.start)} to ${fmt(fp.end)})`, () => { setSpan(fp.start, fp.end, "suggested"); find(); });
+      addAction(`Use suggested phrase (${fmt(fp.start)} to ${fmt(fp.end)})`, () => { setSpan(fp.start, fp.end, "suggested"); find(); });
     if (["failed", "indexing"].includes(res.status)) addAction(res.status === "failed" ? "Retry search" : "Check again", find);
     if (res.status === "failed") alertMsg(text, "search"); else announce(text);
     exitCompare();
