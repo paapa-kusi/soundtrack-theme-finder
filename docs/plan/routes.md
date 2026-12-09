@@ -9,4 +9,4 @@ The 2026-12-09 capability response exposes both approved Codex models, both appr
 | R2 | antigravity | gemini-4-neon | thought_level high |
 | R3 | claudeAgent | claude-sonnet-5-5 | effort high |
 
-The installed T3 CLI help and exposed capabilities show no /goal or /swarm entry for this thread. Native child tasks and the project ledger provide dispatch, claims, handoffs, clocks, and evidence tracking. No provider fallback selected.
+`/goal` is a Codex thread feature available when running Codex through T3. The orchestrator confirmed it by setting an active Codex goal for the first milestone. T3 CLI help and the orchestration capability listing showed no `/swarm` entry. Native T3 child tasks and the project ledger handle dispatch, claims, handoffs, time limits, and evidence tracking.
