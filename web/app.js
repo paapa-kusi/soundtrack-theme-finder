@@ -23,7 +23,9 @@ const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 let annTimer = null;
 function announce(msg) { const el = $("announcer"); clearTimeout(annTimer); el.textContent = ""; annTimer = setTimeout(() => { el.textContent = msg; }, 30); }
 function silence() { clearTimeout(annTimer); annTimer = null; $("announcer").textContent = ""; }
-function alertMsg(msg) { const el = $("alerter"); el.textContent = ""; setTimeout(() => { el.textContent = msg; }, 30); }
+let alertTimer = null;
+function alertMsg(msg) { const el = $("alerter"); clearTimeout(alertTimer); el.textContent = ""; alertTimer = setTimeout(() => { el.textContent = msg; }, 30); }
+function clearAlert() { clearTimeout(alertTimer); alertTimer = null; $("alerter").textContent = ""; }
 
 // ---------- library ----------
 async function loadLibrary() {
@@ -70,7 +72,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 function selectTrack(id, user) {
   const t = track(id); if (!t) return;
   stop();
-  abandonSearch();
+  invalidateQuery();
   S.trackId = id; S.mode = "single"; S.active = "A"; S.pos = 0;
   // Opening selection: the catalog's featured phrase (first statement of the melody) when it has one,
   // otherwise the first few seconds. The search itself never sees where the selection came from.
@@ -82,7 +84,7 @@ function selectTrack(id, user) {
   $("compare").hidden = true;
   document.querySelectorAll(".track").forEach((b) => b.setAttribute("aria-current", String(b.dataset.track === id)));
   renderTrack(); clearResults();
-  if (t.status === "unavailable") setStatus("bad", "⚠", `“${t.title}” is unavailable, so it cannot be played or searched. Reason: ${t.reason}.`);
+  if (t.status === "unavailable") setStatus("bad", "⚠", `“${t.title}” is unavailable, so it cannot be played or searched. Reason: ${t.reason}.`, "track");
   if (user) announce(`Selected ${t.title}.`);
 }
 
@@ -146,10 +148,11 @@ function setSpan(start, end, why) {
   let clamped = false;
   if (b - a < MIN_SPAN) { b = Math.min(d, a + MIN_SPAN); a = Math.max(0, b - MIN_SPAN); clamped = true; }
   if (b - a > MAX_SPAN) { b = a + MAX_SPAN; clamped = true; }
-  S.span = { start: Math.round(a * 10) / 10, end: Math.round(b * 10) / 10 }; S.spanSource = "user";
-  S.selVersion++;
-  if (abandonSearch()) setStatus("", "·", "Mark a phrase and press Find this theme.");
-  if (S.mode === "compare") exitCompare();
+  const next = { start: Math.round(a * 10) / 10, end: Math.round(b * 10) / 10 };
+  // Changed bounds are a new query: the stored result, its evidence, comparison and any pending search
+  // all belong to the old phrase. Unchanged bounds keep what is shown and any search in flight.
+  if (next.start !== S.span.start || next.end !== S.span.end) invalidateQuery();
+  S.span = next; S.spanSource = "user";
   renderSpan();
   if (clamped) announce(`Phrase adjusted to ${words(S.span.start)} to ${words(S.span.end)}. Phrases are 2 to 30 seconds.`);
   else if (why) announce(`Phrase ${words(S.span.start)} to ${words(S.span.end)}.`);
@@ -161,7 +164,7 @@ function wavePointer() {
   el.addEventListener("pointerdown", (e) => { if (!track(S.trackId)) return; el.setPointerCapture(e.pointerId); anchor = toSec(e.clientX); startX = e.clientX; moved = false; e.preventDefault(); });
   el.addEventListener("pointermove", (e) => {
     if (anchor === null) return;
-    if (Math.abs(e.clientX - startX) > 4) moved = true;
+    if (!moved && Math.abs(e.clientX - startX) > 4) { moved = true; invalidateQuery(); }
     if (moved) { const s = toSec(e.clientX); S.span = { start: Math.min(anchor, s), end: Math.max(anchor, s) }; S.spanSource = "user"; renderSpan(); }
   });
   const up = (e) => {
@@ -200,7 +203,7 @@ async function startAt(pos, fade = true) {
   const sd = side();
   let buf;
   try { buf = await buffer(sd.trackId); }
-  catch { setStatus("bad", "⚠", "This recording is unavailable, so it cannot be played."); alertMsg("Playback unavailable for this recording."); S.playing = false; renderTransport(); return; }
+  catch { setStatus("bad", "⚠", "This recording is unavailable, so it cannot be played.", "audio"); alertMsg("Playback unavailable for this recording."); S.playing = false; renderTransport(); return; }
   stopSource();
   const lr = loopRange();
   if (lr) pos = clamp(pos, lr[0], lr[1] - 0.01);
@@ -267,24 +270,42 @@ const STATUS_UI = {
   matched: ["ok", "✓"], no_reliable_match: ["warn", "○"], query_too_short_or_ambiguous: ["warn", "↔"], invalid_query: ["warn", "↔"],
   indexing: ["warn", "◌"], not_indexed: ["warn", "◌"], unavailable: ["bad", "⚠"], index_empty: ["warn", "∅"], failed: ["bad", "✕"],
 };
-function setStatus(kind, icon, text) { const el = $("res-status"); el.dataset.kind = kind; el.querySelector(".icon").textContent = icon; el.querySelector(".text").textContent = text; }
-// Abandon an in-flight search because its track or selection changed. Invalidates its sequence number
-// (so a late reply or abort is ignored), cancels the request and the "Searching…" timer, and clears the
-// busy flag and the pending "Searching for…" announcement even when no replacement search follows.
+// source says what the status line describes: "search" (a search or its outcome), "idle", "track" (the
+// selected track is unavailable) or "audio" (playback failed). Only search text belongs to a query.
+function setStatus(kind, icon, text, source = "search") { const el = $("res-status"); el.dataset.kind = kind; el.querySelector(".icon").textContent = icon; el.querySelector(".text").textContent = text; S.statusSource = source; }
+const IDLE_STATUS = "Mark a phrase and press Find this theme.";
+const IDLE_EVIDENCE = "Run a search to see the score, threshold and alignment.";
+// Abandon an in-flight search. Invalidates its sequence number (so a late reply or abort is ignored),
+// cancels the request and clears the busy flag and the pending "Searching for…" announcement.
 function abandonSearch() {
-  if (!S.abort && !S.slow) return false;
+  if (!S.abort) return false;
   S.searchSeq++;
-  clearTimeout(S.slow); S.slow = null;
   const ctl = S.abort; S.abort = null;
-  if (ctl) ctl.abort();
+  ctl.abort();
   $("results").setAttribute("aria-busy", "false");
   silence();
   return true;
 }
-function clearResults() {
-  S.result = null; $("matches").innerHTML = ""; $("res-actions").innerHTML = ""; $("closest").hidden = true;
-  setStatus("", "·", "Mark a phrase and press Find this theme.");
-  $("evidence-body").textContent = "Run a search to see the score, threshold and alignment.";
+// Remove everything that describes a search outcome: stored result, match rows, actions, closest
+// candidates and evidence. Status text is reset only when it describes a search, so track and playback
+// availability messages survive a query change.
+function clearOutcome() {
+  S.result = null; $("matches").innerHTML = ""; $("res-actions").innerHTML = "";
+  $("closest").hidden = true; $("closest-list").innerHTML = "";
+  $("evidence-body").textContent = IDLE_EVIDENCE;
+}
+function clearResults() { clearOutcome(); setStatus("", "·", IDLE_STATUS, "idle"); }
+// The query identity (track or phrase bounds) changed. Every search output for the old identity goes:
+// any request in flight, the stored result and its visible evidence, the comparison and its playback,
+// and an announcement or alert about the old outcome.
+function invalidateQuery() {
+  const pending = abandonSearch();
+  const shown = S.result !== null || S.statusSource === "search";
+  S.selVersion++;
+  clearOutcome();
+  if (S.statusSource === "search") setStatus("", "·", IDLE_STATUS, "idle");
+  exitCompare();
+  if (shown || pending) { silence(); clearAlert(); }
 }
 async function find() {
   const t = track(S.trackId); if (!t || $("find").disabled) return;
@@ -292,23 +313,24 @@ async function find() {
   const seq = ++S.searchSeq, ver = S.selVersion, ctl = new AbortController(); S.abort = ctl;
   const req = { track_id: S.trackId, start_sec: S.span.start, end_sec: S.span.end };
   $("results").setAttribute("aria-busy", "true");
-  $("matches").innerHTML = ""; $("res-actions").innerHTML = ""; $("closest").hidden = true;
-  clearTimeout(S.slow);
-  const slow = setTimeout(() => { if (seq === S.searchSeq) setStatus("", "◌", `Searching ${S.library.length - 1} tracks…`); }, 300);
-  S.slow = slow;
+  // A repeat search replaces the previous outcome at once, so its status, evidence and comparison are
+  // never shown next to a search that has not answered yet.
+  clearOutcome(); exitCompare(); clearAlert();
+  $("evidence-body").textContent = "Searching. The score, threshold and alignment appear when the search finishes.";
+  setStatus("", "◌", `Searching ${S.library.length - 1} tracks…`);
   announce(`Searching for ${fmt(req.start_sec)} to ${fmt(req.end_sec)}.`);
   let res;
   try {
     const r = await fetch("/api/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req), signal: ctl.signal });
     res = await r.json();
   } catch (e) {
-    if (e.name === "AbortError") { clearTimeout(slow); if (seq === S.searchSeq) { S.abort = null; S.slow = null; setStatus("", "·", "Search cancelled."); announce("Search cancelled."); $("results").setAttribute("aria-busy", "false"); } return; }
+    if (e.name === "AbortError") { if (seq === S.searchSeq) { S.abort = null; $("evidence-body").textContent = IDLE_EVIDENCE; setStatus("", "·", "Search cancelled."); announce("Search cancelled."); $("results").setAttribute("aria-busy", "false"); } return; }
     res = { status: "failed", message: "Search failed. This is a problem with the app, not with the phrase you chose.", error_id: "network" };
   }
-  clearTimeout(slow);
   // A late response for an older selection must never replace a newer one.
-  if (seq !== S.searchSeq || ver !== S.selVersion || req.track_id !== S.trackId) return;
-  S.abort = null; S.slow = null;
+  if (seq !== S.searchSeq || ver !== S.selVersion || req.track_id !== S.trackId
+      || req.start_sec !== S.span.start || req.end_sec !== S.span.end) return;
+  S.abort = null;
   $("results").setAttribute("aria-busy", "false");
   S.result = { req, res };
   renderResult(req, res);

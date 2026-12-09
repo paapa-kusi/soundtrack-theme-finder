@@ -187,7 +187,7 @@ def cmd_bench(a) -> int:
            "cold": {"what": "fresh empty feature cache: decode + features for all tracks, then first search",
                     "n": len(cold_first), "index_build_ms_p50": _pct(cold_build, 50), "index_build_ms_p95": _pct(cold_build, 95),
                     "build_plus_first_search_ms_p50": _pct(cold_first, 50), "build_plus_first_search_ms_p95": _pct(cold_first, 95)},
-           "warm": {"what": "features in memory, search() only, cycling the 7 dev queries",
+           "warm": {"what": f"features in memory, search() only, cycling the {len(queries)} dev queries",
                     "n": len(warm), "search_ms_p50": _pct(warm, 50), "search_ms_p95": _pct(warm, 95)}}
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)

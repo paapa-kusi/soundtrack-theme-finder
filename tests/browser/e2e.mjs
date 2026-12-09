@@ -319,6 +319,140 @@ await m.tap("#cmp-play");
 await m.screenshot({ path: path.join(OUT, "screens", "mobile-compare.png"), fullPage: true });
 await mctx.close();
 
+// ---------------- Query identity lifecycle (V3 regression) ----------------
+// A new track or changed phrase bounds is a new query. Whatever belonged to the old one (stored result,
+// match rows, closest candidates, actions, evidence, comparison and its playback, pending request,
+// busy flag, announcement) must go, with or without a search in flight, and a held reply delivered
+// later must not bring any of it back. Every case below reuses the real server response, held in place.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const apiSearch = async (req) => (await fetch(new URL("api/search", URLS.main), { method: "POST",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) })).json();
+  const view = (p) => p.evaluate(() => { const x = window.__stf.state(); return {
+    result: x.result, mode: x.mode, playing: x.playing, span: x.span, searchSeq: x.searchSeq,
+    busy: document.querySelector("#results").getAttribute("aria-busy"),
+    status: document.querySelector("#res-status .text").textContent, announcer: document.querySelector("#announcer").textContent,
+    alerter: document.querySelector("#alerter").textContent,
+    rows: document.querySelectorAll("#matches li").length, actions: document.querySelectorAll("#res-actions button").length,
+    closestHidden: document.querySelector("#closest").hidden, closestItems: document.querySelectorAll("#closest-list li").length,
+    evidence: document.querySelector("#evidence-body").textContent, evidenceOpen: document.querySelector("#evidence").open,
+    compareHidden: document.querySelector("#compare").hidden }; });
+  const clean = (v) => v.result === null && v.busy === "false" && v.mode === "single" && v.rows === 0 && v.actions === 0
+    && v.closestHidden && v.closestItems === 0 && v.compareHidden && !/Lantern Siege|matched|similarity/i.test(v.evidence)
+    && !/Searching|match|cancel/i.test(v.status) && !/Searching|match|Lantern Siege/i.test(v.announcer) && v.alerter === "";
+  async function openPage() {
+    const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(String(e)));
+    await p.goto(URLS.main);
+    await p.waitForFunction(() => !document.querySelector("#find").disabled && window.__stf.state().trackId === "lantern_piano");
+    const sp = (await st(p)).span;
+    if (sp.start !== 2.9 || sp.end !== 8.6) await typeSpan(p, 2.9, 8.6);
+    return p;
+  }
+  // Holds the next real search response until release(); records whether delivery reached the page.
+  async function holdNext(p) {
+    let routed, release, finished; const h = { outcome: "not attempted" };
+    const arrived = new Promise((r) => { routed = r; }); const gate = new Promise((r) => { release = r; });
+    const done = new Promise((r) => { finished = r; });
+    const handler = async (route) => {
+      const response = await route.fetch(); routed(); await gate;
+      try { await route.fulfill({ response }); h.outcome = "delivered"; } catch (e) { h.outcome = "request already cancelled by the page"; }
+      finished();
+    };
+    await p.route("**/api/search", handler);
+    h.arrived = arrived; h.release = async () => { release(); await done; await p.unroute("**/api/search", handler); };
+    return h;
+  }
+  const nudgeLater = (p) => p.getByRole("button", { name: "Start half a second later" }).click();
+  const nudgeEarlier = (p) => p.getByRole("button", { name: "Start half a second earlier" }).click();
+  async function abandonWithHeldReply(p) {
+    const h = await holdNext(p);
+    await p.click("#find");
+    await h.arrived;
+    await p.waitForFunction(() => /Searching/.test(document.querySelector("#res-status .text").textContent));
+    const atStart = await view(p);
+    await nudgeLater(p);
+    await sleep(350);                  // past the old 300 ms loading timer
+    const held = await view(p);
+    await h.release();
+    await sleep(300);
+    return { atStart, held, after: await view(p), reply: h.outcome };
+  }
+  async function freshAbstains(p) {
+    const r = await find(p); const v = await view(p);
+    const api = await apiSearch({ track_id: "lantern_piano", start_sec: 3.4, end_sec: 8.6 });
+    return { ok: r.result.status === "no_reliable_match" && r.result.req.start_sec === 3.4 && r.result.req.end_sec === 8.6
+      && api.status === r.result.status && /No reliable match/.test(v.status) && v.rows === 0 && v.compareHidden
+      && /no_reliable_match/.test(v.evidence), status: r.result.status, req: r.result.req, api: api.status, top: api.candidates?.[0]?.similarity };
+  }
+
+  // 1. First search ever, abandoned by a nudge while its reply is held.
+  {
+    const p = await openPage();
+    const r = await abandonWithHeldReply(p);
+    check("query identity: first search abandoned by a phrase nudge settles and ignores the held reply",
+      r.atStart.busy === "true" && clean(r.held) && clean(r.after) && r.after.span.start === 3.4, r);
+    const f = await freshAbstains(p);
+    check("query identity: fresh 3.4-8.6 search after the abandoned first search abstains like the API", f.ok, f);
+    await p.close();
+  }
+  // 2. Exact V3 reproduction: default match, open evidence, repeat, nudge 2.9 -> 3.4, hold past 300 ms, deliver.
+  {
+    const p = await openPage();
+    const m = await find(p);
+    await p.getByText("Why these matched", { exact: true }).click();
+    const before = await view(p);
+    const matched = m.result.status === "matched" && m.result.first.track_id === "lantern_boss" && /Lantern Siege/.test(before.evidence) && before.evidenceOpen;
+    const r = await abandonWithHeldReply(p);
+    const s0 = r.atStart;
+    check("query identity: starting a repeat search drops the previous outcome, evidence and comparison at once",
+      matched && s0.busy === "true" && s0.result === null && s0.rows === 0 && s0.actions === 0 && s0.closestHidden && s0.compareHidden
+        && /Searching/.test(s0.status) && !/Lantern Siege|similarity|matched/i.test(s0.evidence), { matched, at_start: s0 });
+    check("query identity: V3 repro (repeat after match, nudge to 3.4, held reply delivered late) leaves no stale result or evidence",
+      matched && clean(r.held) && clean(r.after) && r.after.span.start === 3.4 && r.after.span.end === 8.6,
+      { held: r.held, after: r.after, reply: r.reply });
+    const f = await freshAbstains(p);
+    check("query identity: V3 repro fresh 3.4-8.6 search correctly abstains", f.ok, f);
+    await nudgeEarlier(p);
+    const rec = await find(p); const rv = await view(p);
+    check("query identity: recovery search at 2.9-8.6 matches Lantern Siege again with matching evidence",
+      rec.result.status === "matched" && rec.result.first.track_id === "lantern_boss" && rec.result.first.start_sec === 4
+        && !rv.compareHidden && rv.rows >= 1 && /Lantern Siege/.test(rv.evidence) && /matched/.test(rv.evidence),
+      { status: rec.result.status, first: rec.result.first?.track_id, start: rec.result.first?.start_sec });
+    await p.close();
+  }
+  // 3. Idle edit after a completed match, while the comparison plays; single-mode playback survives edits.
+  {
+    const p = await openPage();
+    const m = await find(p);
+    await p.getByText("Why these matched", { exact: true }).click();
+    await p.click("#cmp-play");
+    await p.waitForFunction(() => window.__stf.state().playing);
+    const seqBefore = (await st(p)).searchSeq;
+    await nudgeLater(p);
+    await sleep(200);
+    const v = await view(p);
+    check("query identity: idle nudge after a completed match clears result, evidence, comparison and its playback",
+      m.result.status === "matched" && clean(v) && !v.playing && v.searchSeq === seqBefore && v.span.start === 3.4, { view: v });
+    await p.click("#play");
+    await p.waitForFunction(() => window.__stf.state().playing);
+    await p.getByRole("button", { name: "End half a second earlier" }).click();
+    await sleep(250);
+    const pl = await st(p);
+    const posOk = pl.position > 0;
+    await p.click("#play");
+    check("query identity: single-track playback keeps playing through a phrase edit", pl.playing && pl.mode === "single" && posOk && pl.span.end === 8.1,
+      { playing: pl.playing, position: pl.position, span: pl.span });
+    const f = await (async () => { await p.getByRole("button", { name: "End half a second later" }).click(); return freshAbstains(p); })();
+    check("query identity: search after an idle edit abstains like the API", f.ok, f);
+    await nudgeEarlier(p);
+    const rec = await find(p);
+    check("query identity: recovery after an idle edit finds Lantern Siege at 4.0 s", rec.result.status === "matched" && rec.result.first.track_id === "lantern_boss" && rec.result.first.start_sec === 4,
+      { status: rec.result.status });
+    await p.close();
+  }
+  await ctx.close();
+}
+
 // ---------------- Failure taxonomy in the real UI ----------------
 const messages = {};
 async function failurePage(name, url, fn) {
@@ -349,6 +483,9 @@ await failurePage("unavailable", URLS.unavailable, async (p) => {
   const text = await statusText(p);
   messages.unavailable = text;
   check("missing source audio is marked unavailable and cannot be played", /Unavailable/.test(row) && /unavailable/.test(text) && await p.locator("#play").isDisabled(), { row, text });
+  await p.getByRole("button", { name: "Start half a second later" }).click();
+  const kept = await statusText(p);
+  check("query identity: a phrase edit keeps the unavailable-recording status", /unavailable/.test(kept) && kept === text, { kept });
   await selectTrack(p, "lantern_piano"); await typeSpan(p, 2.9, 8.6);
   const r = await find(p);
   check("search still works without the missing track and never returns it", r.result.status === "no_reliable_match", { status: r.result.status });

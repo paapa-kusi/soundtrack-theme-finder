@@ -84,7 +84,7 @@ B1: joint passage Hit@1 at IoU 0.5 was 2/2 with 0/5 false accepts at `tau_abs` 0
 
 Latency on the build host (Intel x86_64 Mac, 16 logical CPUs, Python 3.13.5, single process, 7 tracks):
 - Warm `search()`: p50 134 ms, p95 187 ms (n = 70).
-- Cold, with an empty feature cache (index all tracks, then the first search): p50 339 ms, p95 349 ms (n = 3).
+- Cold, with an empty feature cache (index all tracks, then the first search): p50 339 ms, p95 349 ms (n = 3, so p95 is the maximum).
 - Browser click to result: 127 ms (one sample, headless Chromium).
 
 See `latency.json` for the exact numbers from each run.
@@ -104,7 +104,7 @@ data/dev/audio/*.wav     →  theme_finder/features.py     10 fps two-stream pit
 ```
 
 - **Same path.** The API and the CLI both call `theme_finder.search.search`. The runner checks that they return byte-identical results for the same request.
-- **Honest outcomes.** The typed statuses are `matched`, `no_reliable_match`, `query_too_short_or_ambiguous`, `invalid_query`, `indexing` (with progress), `not_indexed`, `unavailable`, `index_empty` and `failed` (with an error id). The index is published atomically: while it is being prepared, search answers `indexing` with progress and ranks nothing, so a re-release can never be ranked before duplicate groups are resolved. Recordings whose audio has been verified can already be played during preparation. Changing the track or phrase while a search is in flight cancels it and clears its busy and searching state, even if no new search follows. Being ranked first does not admit a match on its own. The candidate also needs similarity ≥ `tau_abs`, a margin above the rest of the catalog, and a plausible tempo ratio.
+- **Honest outcomes.** The typed statuses are `matched`, `no_reliable_match`, `query_too_short_or_ambiguous`, `invalid_query`, `indexing` (with progress), `not_indexed`, `unavailable`, `index_empty` and `failed` (with an error id). The index is published atomically: while it is being prepared, search answers `indexing` with progress and ranks nothing, so a re-release can never be ranked before duplicate groups are resolved. Recordings whose audio has been verified can already be played during preparation. A new track or changed phrase bounds is a new query: any search in flight is cancelled and its late reply ignored, and the previous result, its evidence, closest candidates, actions and comparison playback are cleared, whether or not a search was running. Starting a repeat search clears the previous outcome at once. Track and playback availability messages are kept. Being ranked first does not admit a match on its own. The candidate also needs similarity ≥ `tau_abs`, a margin above the rest of the catalog, and a plausible tempo ratio.
 - **Exclusions.** The query recording and its exact or near duplicates are excluded. Duplicate groups are detected from the audio (identical PCM hash, or near-identical whole-track features), not from labels.
 - **No labels at runtime.** `annotations.jsonl` and `queries.jsonl` are read only by the offline scorer and the calibrator.
 - **UI.** Static HTML, CSS and JS with no build step. Web Audio buffers give sample-accurate loops. A/B uses proportional phase mapping. One polite live region announces state changes, and failures use `role=alert`. Shortcuts apply only inside the player, matches or comparison panels, and you can turn them off. The layout has visible focus, works at 390 px, and honours reduced motion.
@@ -117,7 +117,7 @@ Every recording is an original composition rendered by code in this repo. What i
 
 ## Limitations
 
-- The library is synthetic and tiny: 7 tracks, 1 theme family, and 7 queries. The labels are symbolic and single-reviewed. The threshold was calibrated on the same queries it is checked against. This shows the workflow and the designed abstention cases. It does not show generalization to independently performed recordings.
+- The library is synthetic and tiny: 7 tracks, 1 theme family, and 8 development queries. The labels are symbolic and single-reviewed. The threshold was calibrated on the same queries it is checked against. This shows the workflow and the designed abstention cases. It does not show generalization to independently performed recordings.
 - No learned model and no held-out evaluation are included in this slice.
 - A/B mapping is proportional. With uneven tempo inside a phrase it is approximate, and the UI says so.
 - The automated browser check runs headless Chromium, and its audio goes to a null sink. No human listening test or fresh-listener session has been done yet; reviewer V1 owns that. axe-core was not run.

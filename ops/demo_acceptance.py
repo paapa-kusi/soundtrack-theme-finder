@@ -296,6 +296,9 @@ def main() -> int:
             stale = next((c for n, c in byname.items() if n.startswith("abandoned search (track change, no new query)")), None)
             gate("abandoned search: changing track with a held reply and no second query settles busy, status and announcement (browser)",
                  bool(stale and stale["ok"]), check=stale)
+            ident = [c for n, c in byname.items() if n.startswith("query identity:")]
+            gate("query identity: new track or changed bounds clears result, evidence, comparison and held replies; V3 repro, repeat start, idle edit and recovery (browser)",
+                 len(ident) == 11 and all(c["ok"] for c in ident), checks=ident, count=len(ident))
             gate("real-browser journey (keyboard, A/B phase, loop, touch, mobile, states, recording)", br.returncode == 0 and res.get("ok"),
                  failed=failed, checks=len(res.get("checks", [])))
     finally:
