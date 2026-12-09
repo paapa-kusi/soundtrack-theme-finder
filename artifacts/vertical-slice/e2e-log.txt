@@ -1,0 +1,29 @@
+PASS no autoplay on load {"playing":false,"ctx":"none"}
+PASS keyboard reaches Find by Tab {}
+PASS focus is visible on Find {"outline":"solid"}
+PASS known cross-track return: first admitted is the boss arrangement within 1 s {"status":"matched","first":"lantern_boss","start":4,"onset_error_s":0,"key_shift":6,"tempo_ratio":1.462,"click_to_result_ms":127}
+PASS result announced in live region {"announcement":"1 match in 4 searched tracks. Best: Lantern Siege (boss arrangement), 4 seconds to 8 seconds, strong match, 6 semitones higher."}
+PASS no autoplay after search {}
+PASS A to B keeps phrase position within 250 ms {"from":"A","to":"B","before":4.42,"after":5.0986666666666665,"mapped":5.04,"dt":0.058666666666666645,"error_s":0,"playing":true,"loop":true}
+PASS matched span B is decoded and audible {"rms":0.23999588938379843}
+PASS B to A keeps phrase position within 250 ms {"from":"B","to":"A","before":6.309333333333333,"after":6.333846153846152,"mapped":6.275179487179486,"dt":0.05866666666666642,"error_s":0,"playing":true,"loop":true}
+PASS T shortcut switches side {"active":"B"}
+PASS loop resets to the same phrase {"wrapped":true,"max_pos":7.896140350877193,"span":[4,7.9],"after_wrap":4.044140350877193}
+PASS pause stays stable across a switch and keeps phase {"phase_b":0.9029419703103909,"phase_a":0.9029419703103908}
+PASS genuine no-match shows explicit no-match state {"status":"no_reliable_match","text":"No reliable match in 6 searched tracks. The closest candidate did not pass the threshold."}
+PASS same-harmony lookalike query is not admitted {"status":"no_reliable_match"}
+PASS late response for an older selection is ignored {"shown_req":{"track_id":"lantern_piano","start_sec":14.3,"end_sec":20},"status":"no_reliable_match"}
+PASS all visible controls have accessible names {"unnamed":[]}
+PASS polite live region and alert region exist {}
+PASS interaction recording saved {}
+PASS touch drag on waveform marks a phrase {"span":{"start":2.9,"end":8.6}}
+PASS mobile search finds the boss arrangement {"status":"matched"}
+PASS mobile tap A/B switch while playing {"active":"B"}
+PASS no horizontal page scroll at 390 px {"overflow_px":0}
+PASS empty index has its own state {"pill":"∅ Library is empty"}
+PASS in-progress index shows progress and blocks search with a reason {"pill":"◌ Preparing library for search: 0 of 7","note":"This track is still being prepared for search."}
+PASS missing source audio is marked unavailable and cannot be played {"row":"Lantern Siege (boss arrangement)0:31.0 · brass, strings, drums, F# minor, 120 BPM⚠ Unavailable: audio file missing","text":"“Lantern Siege (boss arrangement)” is unavailable, so it cannot be played or searched. Reason: audio file missing."}
+PASS search still works without the missing track and never returns it {"status":"no_reliable_match"}
+PASS internal failure shows search-failed with error id, retry and alert {"text":"Search failed. This is a problem with the app, not with the phrase you chose. Error id: ec81d6fe."}
+PASS failure and empty messages are distinct {"messages":{"empty":"∅ Library is empty","indexing":"◌ Preparing library for search: 0 of 7","unavailable":"“Lantern Siege (boss arrangement)” is unavailable, so it cannot be played or searched. Reason: audio file missing.","failed":"Search failed. This is a problem with the app, not with the phrase you chose. Error id: ec81d6fe.","no_match":"No reliable match in 6 searched tracks. The closest candidate did not pass the threshold."}}
+PASS no page errors {"errors":[]}

@@ -1,0 +1,163 @@
+{
+ "passage_hit_at_1": "2/2",
+ "passage_hit_at_3": "2/2",
+ "false_accepts": "0/5",
+ "coverage_admitted": "2/7",
+ "all_pass": true,
+ "per_query": [
+  {
+   "query_id": "q01_piano_to_boss",
+   "expected": "match",
+   "status": "matched",
+   "first_admitted": "lantern_boss",
+   "first_onset_error_s": 0.0,
+   "first_iou": 0.975,
+   "eligible_ranks": {
+    "lantern_boss": 1,
+    "clockwork_march": 2,
+    "ember_waltz": 3,
+    "harbor_lookalike": 4
+   },
+   "expected_eligible_ranks": [
+    1
+   ],
+   "pass": true
+  },
+  {
+   "query_id": "q02_boss_to_piano",
+   "expected": "match",
+   "status": "matched",
+   "first_admitted": "lantern_piano_remaster",
+   "first_onset_error_s": 0.193,
+   "first_iou": 0.953,
+   "eligible_ranks": {
+    "lantern_piano_remaster": 1,
+    "lantern_piano": 2,
+    "lantern_piano_rerelease": 3,
+    "clockwork_march": 4,
+    "ember_waltz": 5,
+    "harbor_lookalike": 6
+   },
+   "expected_eligible_ranks": [
+    1,
+    2,
+    3
+   ],
+   "pass": true
+  },
+  {
+   "query_id": "q03_lookalike_true_removed",
+   "expected": "no_match",
+   "status": "no_reliable_match",
+   "first_admitted": null,
+   "first_onset_error_s": null,
+   "first_iou": null,
+   "eligible_ranks": {
+    "clockwork_march": 1,
+    "ember_waltz": 2,
+    "harbor_lookalike": 3
+   },
+   "expected_eligible_ranks": [],
+   "pass": true
+  },
+  {
+   "query_id": "q04_lookalike_query",
+   "expected": "no_match",
+   "status": "no_reliable_match",
+   "first_admitted": null,
+   "first_onset_error_s": null,
+   "first_iou": null,
+   "eligible_ranks": {
+    "ember_waltz": 1,
+    "lantern_piano_remaster": 2,
+    "lantern_boss": 3,
+    "lantern_piano": 4,
+    "lantern_piano_rerelease": 5,
+    "clockwork_march": 6
+   },
+   "expected_eligible_ranks": [],
+   "pass": true
+  },
+  {
+   "query_id": "q05_waltz_no_match",
+   "expected": "no_match",
+   "status": "no_reliable_match",
+   "first_admitted": null,
+   "first_onset_error_s": null,
+   "first_iou": null,
+   "eligible_ranks": {
+    "lantern_piano_remaster": 1,
+    "lantern_piano": 2,
+    "lantern_piano_rerelease": 3,
+    "harbor_lookalike": 4,
+    "clockwork_march": 5,
+    "lantern_boss": 6
+   },
+   "expected_eligible_ranks": [],
+   "pass": true
+  },
+  {
+   "query_id": "q06_march_no_match",
+   "expected": "no_match",
+   "status": "no_reliable_match",
+   "first_admitted": null,
+   "first_onset_error_s": null,
+   "first_iou": null,
+   "eligible_ranks": {
+    "lantern_piano_remaster": 1,
+    "lantern_piano": 2,
+    "lantern_piano_rerelease": 3,
+    "lantern_boss": 4,
+    "ember_waltz": 5,
+    "harbor_lookalike": 6
+   },
+   "expected_eligible_ranks": [],
+   "pass": true
+  },
+  {
+   "query_id": "q07_bridge_only_in_duplicates",
+   "expected": "no_match",
+   "status": "no_reliable_match",
+   "first_admitted": null,
+   "first_onset_error_s": null,
+   "first_iou": null,
+   "eligible_ranks": {
+    "harbor_lookalike": 1,
+    "ember_waltz": 2,
+    "lantern_boss": 3,
+    "clockwork_march": 4
+   },
+   "expected_eligible_ranks": [],
+   "pass": true
+  }
+ ],
+ "label_note": "Labels are symbolic (from the score) and single-reviewed by the builder; tiny development set, case-level evidence only.",
+ "config": {
+  "alpha_upper": 0.9,
+  "tau_abs": 0.8605,
+  "tau_margin": 0.0,
+  "tau_strong": 0.8839,
+  "min_query_sec": 2.0,
+  "max_query_sec": 30.0,
+  "min_active_fraction": 0.5,
+  "min_variation": 0.01,
+  "ratio_bounds": [
+   0.5,
+   2.0
+  ],
+  "dtw_band_frames": 6,
+  "calibration": {
+   "method": "midpoint between the highest non-matching and lowest matching candidate similarity",
+   "queries": 7,
+   "positive_candidates": 4,
+   "negative_candidates": 31,
+   "min_positive": 0.8839,
+   "max_negative": 0.8371,
+   "feature_version": "pc2stream-v2",
+   "note": "Calibrated on the same 7 development queries it is checked against. Not a held-out estimate."
+  }
+ },
+ "config_hash": "5ec25955fec0fe09",
+ "index_version": "pc2stream-v2/sr22050/hop2205",
+ "predictions": "/Users/paapakusi/.t3/worktrees/soundtrack-theme-finder/t3-06a7aed4-1b673230259ed502/artifacts/vertical-slice/predictions.jsonl"
+}

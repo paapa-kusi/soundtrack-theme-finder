@@ -1,0 +1,427 @@
+{
+ "command": "python3 ops/demo_acceptance.py --evidence-dir artifacts/vertical-slice",
+ "candidate_revision": "e0ce837eaae7c3cf2fea3e879871c7612df53058",
+ "dirty_paths": [],
+ "dirty": false,
+ "dirty_note": "git status excluding the evidence directory artifacts/vertical-slice",
+ "ran_at": "2026-12-09T12:36:08-0500",
+ "duration_s": 35.8,
+ "environment": {
+  "python": "3.13.5",
+  "platform": "macOS-26.7.3-x86_64-i386-64bit-Mach-O",
+  "machine": "x86_64",
+  "processor": "i386",
+  "cpu_count": 16,
+  "node": "v23.6.1",
+  "numpy": "2.1.3"
+ },
+ "catalog": {
+  "manifest_sha256": "b80fb5b94730b307cc09ba93ab32e5d16bd15e54095c76a2a48a0975dea92cf0",
+  "annotations_sha256": "741a2f178342587fa1cce0cc15777159dc7047f779aa9771765d9eefd3019fb8",
+  "queries_sha256": "9def883c63d326de080df049e4e7df65ef31774093dd192853952c14748688c1",
+  "audio": {
+   "clockwork_march.wav": "de1b1895f2709966768ab3fef3a8ea17ac765ab3b2e6b53c0f0263d045fbec93",
+   "ember_waltz.wav": "e5b0386cf1928f2a093359cb4dbc06d6f907abda7da8ad17e63e445c966ed114",
+   "harbor_lookalike.wav": "95de3d9bbfc306aa282788b52a5d90d8aec51bc6ef3b24c2b3a8b8357f054e5d",
+   "lantern_boss.wav": "a589758ca162777662bfbc5fda24d86961eb5455389ba88b180cb012810d18c2",
+   "lantern_piano.wav": "af7accfffee269d4c6a70f05e3cc29883fd9d6544de021900d4689b24bc3277d",
+   "lantern_piano_remaster.wav": "8b60d3fb2415b80d84ed7d902132a1a8e7cd9eb38918526580ad922f99859a7b",
+   "lantern_piano_rerelease.wav": "af7accfffee269d4c6a70f05e3cc29883fd9d6544de021900d4689b24bc3277d"
+  }
+ },
+ "config": {
+  "alpha_upper": 0.9,
+  "tau_abs": 0.8605,
+  "tau_margin": 0.0,
+  "tau_strong": 0.8839,
+  "min_query_sec": 2.0,
+  "max_query_sec": 30.0,
+  "min_active_fraction": 0.5,
+  "min_variation": 0.01,
+  "ratio_bounds": [
+   0.5,
+   2.0
+  ],
+  "dtw_band_frames": 6,
+  "calibration": {
+   "method": "midpoint between the highest non-matching and lowest matching candidate similarity",
+   "queries": 7,
+   "positive_candidates": 4,
+   "negative_candidates": 31,
+   "min_positive": 0.8839,
+   "max_negative": 0.8371,
+   "feature_version": "pc2stream-v2",
+   "note": "Calibrated on the same 7 development queries it is checked against. Not a held-out estimate."
+  }
+ },
+ "config_hash": "5ec25955fec0fe09",
+ "seeds": "synthesis seeds 1-6 are fixed in theme_finder/library.py; retrieval is deterministic",
+ "commands_run": [
+  "git rev-parse HEAD",
+  "git status --porcelain --untracked-files=all",
+  "/opt/anaconda3/bin/python3 -m unittest discover -s tests -v",
+  "/opt/anaconda3/bin/python3 -m theme_finder.cli predict --out /Users/paapakusi/.t3/worktrees/soundtrack-theme-finder/t3-06a7aed4-1b673230259ed502/artifacts/vertical-slice/predictions.jsonl --summary /Users/paapakusi/.t3/worktrees/soundtrack-theme-finder/t3-06a7aed4-1b673230259ed502/artifacts/vertical-slice/scores.json",
+  "/opt/anaconda3/bin/python3 -m theme_finder.server --port 54440",
+  "/opt/anaconda3/bin/python3 -m theme_finder.server --port 54444 --data-dir /var/folders/qs/d7q1437n6kl07q3vg90mwqhh0000gn/T/stf-accept-50c1cwt0/empty --cache-dir /var/folders/qs/d7q1437n6kl07q3vg90mwqhh0000gn/T/stf-accept-50c1cwt0/c-empty",
+  "/opt/anaconda3/bin/python3 -m theme_finder.server --port 54448 --index-delay 30 --cache-dir /var/folders/qs/d7q1437n6kl07q3vg90mwqhh0000gn/T/stf-accept-50c1cwt0/c-slow",
+  "/opt/anaconda3/bin/python3 -m theme_finder.server --port 54452 --data-dir /var/folders/qs/d7q1437n6kl07q3vg90mwqhh0000gn/T/stf-accept-50c1cwt0/missing --cache-dir /var/folders/qs/d7q1437n6kl07q3vg90mwqhh0000gn/T/stf-accept-50c1cwt0/c-miss",
+  "/opt/anaconda3/bin/python3 -m theme_finder.server --port 54456 --fault search",
+  "/opt/anaconda3/bin/python3 -m theme_finder.cli search --track lantern_piano --start 3.4 --end 9.1",
+  "/opt/anaconda3/bin/python3 -m theme_finder.cli search --track lantern_boss --start 20.0 --end 24.0",
+  "/opt/anaconda3/bin/python3 -m theme_finder.cli search --track lantern_piano --start 26.0 --end 31.0",
+  "/opt/anaconda3/bin/python3 -m theme_finder.cli bench --cold 3 --warm 70 --out /Users/paapakusi/.t3/worktrees/soundtrack-theme-finder/t3-06a7aed4-1b673230259ed502/artifacts/vertical-slice/latency.json",
+  "/opt/anaconda3/bin/python3 -m theme_finder.server --port 54481 --index-delay 30 --cache-dir /var/folders/qs/d7q1437n6kl07q3vg90mwqhh0000gn/T/stf-accept-50c1cwt0/c-slow2",
+  "node tests/browser/e2e.mjs",
+  "node --version"
+ ],
+ "outputs": {
+  "predictions.jsonl": "a2769853425d7682922fe06156f859327a3ab42764d8e98a0d4095e915dbcd4f",
+  "scores.json": "a51f8eb7bd087dca83f27ac9766d3d83df61f24ebea5d7e45bf78ee2d1e0e38f",
+  "latency.json": "839b54624b71c590e299697d042fa263507552e9948c484ea4e6ad4d43b729ce",
+  "e2e-results.json": "b32823bdc12ae37f6775713ae1a6c604ac2bebe19fd7121422999a5f25ff1a40",
+  "interaction.webm": "f59f32d78070f450b66191d7b227ab4a5ef854b7c966a5e4e61df7b552c4b106"
+ },
+ "paths": {
+  "raw_predictions": "/Users/paapakusi/.t3/worktrees/soundtrack-theme-finder/t3-06a7aed4-1b673230259ed502/artifacts/vertical-slice/predictions.jsonl",
+  "recording": "/Users/paapakusi/.t3/worktrees/soundtrack-theme-finder/t3-06a7aed4-1b673230259ed502/artifacts/vertical-slice/interaction.webm",
+  "screens": "/Users/paapakusi/.t3/worktrees/soundtrack-theme-finder/t3-06a7aed4-1b673230259ed502/artifacts/vertical-slice/screens"
+ },
+ "gates": [
+  {
+   "gate": "provenance: every catalog asset matches its manifest hash and rights",
+   "ok": true,
+   "report": {
+    "entries": {
+     "lantern_piano": {
+      "ok": true,
+      "reason": "ok"
+     },
+     "lantern_boss": {
+      "ok": true,
+      "reason": "ok"
+     },
+     "lantern_piano_rerelease": {
+      "ok": true,
+      "reason": "ok"
+     },
+     "lantern_piano_remaster": {
+      "ok": true,
+      "reason": "ok"
+     },
+     "harbor_lookalike": {
+      "ok": true,
+      "reason": "ok"
+     },
+     "ember_waltz": {
+      "ok": true,
+      "reason": "ok"
+     },
+     "clockwork_march": {
+      "ok": true,
+      "reason": "ok"
+     }
+    },
+    "unlisted_audio": [],
+    "ok": true
+   }
+  },
+  {
+   "gate": "provenance: mismatched hash, unknown rights and unlisted audio are rejected",
+   "ok": true,
+   "report": {
+    "entries": {
+     "lantern_piano": {
+      "ok": true,
+      "reason": "ok"
+     },
+     "lantern_boss": {
+      "ok": false,
+      "reason": "audio bytes do not match the manifest hash"
+     },
+     "lantern_piano_rerelease": {
+      "ok": false,
+      "reason": "composition_rights 'unknown' is not an allowed license"
+     },
+     "harbor_lookalike": {
+      "ok": true,
+      "reason": "ok"
+     },
+     "ember_waltz": {
+      "ok": true,
+      "reason": "ok"
+     },
+     "clockwork_march": {
+      "ok": true,
+      "reason": "ok"
+     }
+    },
+    "unlisted_audio": [
+     "lantern_piano_remaster.wav"
+    ],
+    "ok": false
+   }
+  },
+  {
+   "gate": "unit tests",
+   "ok": true,
+   "tail": "nd_hash_mismatch (test_retrieval.Provenance.test_rejects_unknown_rights_and_hash_mismatch) ... ok\ntest_pitch_and_tempo_shift (test_retrieval.ShiftedStretchedRecovery.test_pitch_and_tempo_shift) ... ok\ntest_empty_index (test_retrieval.StatusTaxonomy.test_empty_index) ... ok\ntest_in_progress_missing_failed_and_invalid (test_retrieval.StatusTaxonomy.test_in_progress_missing_failed_and_invalid) ... ok\ntest_silence_is_not_searchable (test_retrieval.StatusTaxonomy.test_silence_is_not_searchable) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.928s\n\nOK\n"
+  },
+  {
+   "gate": "known cross-track return (key +6, tempo x1.43, piano to brass): first admitted within 1 s",
+   "ok": true,
+   "result": {
+    "query_id": "q01_piano_to_boss",
+    "expected": "match",
+    "status": "matched",
+    "first_admitted": "lantern_boss",
+    "first_onset_error_s": 0.0,
+    "first_iou": 0.975,
+    "eligible_ranks": {
+     "lantern_boss": 1,
+     "clockwork_march": 2,
+     "ember_waltz": 3,
+     "harbor_lookalike": 4
+    },
+    "expected_eligible_ranks": [
+     1
+    ],
+    "pass": true
+   }
+  },
+  {
+   "gate": "reverse direction (boss query finds the piano family)",
+   "ok": true,
+   "result": {
+    "query_id": "q02_boss_to_piano",
+    "expected": "match",
+    "status": "matched",
+    "first_admitted": "lantern_piano_remaster",
+    "first_onset_error_s": 0.193,
+    "first_iou": 0.953,
+    "eligible_ranks": {
+     "lantern_piano_remaster": 1,
+     "lantern_piano": 2,
+     "lantern_piano_rerelease": 3,
+     "clockwork_march": 4,
+     "ember_waltz": 5,
+     "harbor_lookalike": 6
+    },
+    "expected_eligible_ranks": [
+     1,
+     2,
+     3
+    ],
+    "pass": true
+   }
+  },
+  {
+   "gate": "lookalike: true match removed -> no reliable match although the decoy is eligible",
+   "ok": true,
+   "result": {
+    "query_id": "q03_lookalike_true_removed",
+    "expected": "no_match",
+    "status": "no_reliable_match",
+    "first_admitted": null,
+    "first_onset_error_s": null,
+    "first_iou": null,
+    "eligible_ranks": {
+     "clockwork_march": 1,
+     "ember_waltz": 2,
+     "harbor_lookalike": 3
+    },
+    "expected_eligible_ranks": [],
+    "pass": true
+   }
+  },
+  {
+   "gate": "lookalike: true match present -> ranked above the decoy and the decoy is not admitted",
+   "ok": true,
+   "ranks": {
+    "lantern_boss": 1,
+    "clockwork_march": 2,
+    "ember_waltz": 3,
+    "harbor_lookalike": 4
+   }
+  },
+  {
+   "gate": "lookalike query and genuine no-match queries abstain",
+   "ok": true,
+   "results": [
+    {
+     "query_id": "q04_lookalike_query",
+     "expected": "no_match",
+     "status": "no_reliable_match",
+     "first_admitted": null,
+     "first_onset_error_s": null,
+     "first_iou": null,
+     "eligible_ranks": {
+      "ember_waltz": 1,
+      "lantern_piano_remaster": 2,
+      "lantern_boss": 3,
+      "lantern_piano": 4,
+      "lantern_piano_rerelease": 5,
+      "clockwork_march": 6
+     },
+     "expected_eligible_ranks": [],
+     "pass": true
+    },
+    {
+     "query_id": "q05_waltz_no_match",
+     "expected": "no_match",
+     "status": "no_reliable_match",
+     "first_admitted": null,
+     "first_onset_error_s": null,
+     "first_iou": null,
+     "eligible_ranks": {
+      "lantern_piano_remaster": 1,
+      "lantern_piano": 2,
+      "lantern_piano_rerelease": 3,
+      "harbor_lookalike": 4,
+      "clockwork_march": 5,
+      "lantern_boss": 6
+     },
+     "expected_eligible_ranks": [],
+     "pass": true
+    },
+    {
+     "query_id": "q06_march_no_match",
+     "expected": "no_match",
+     "status": "no_reliable_match",
+     "first_admitted": null,
+     "first_onset_error_s": null,
+     "first_iou": null,
+     "eligible_ranks": {
+      "lantern_piano_remaster": 1,
+      "lantern_piano": 2,
+      "lantern_piano_rerelease": 3,
+      "lantern_boss": 4,
+      "ember_waltz": 5,
+      "harbor_lookalike": 6
+     },
+     "expected_eligible_ranks": [],
+     "pass": true
+    }
+   ]
+  },
+  {
+   "gate": "exact and near-duplicate recordings are excluded by default",
+   "ok": true,
+   "excluded": [
+    "lantern_piano",
+    "lantern_piano_remaster",
+    "lantern_piano_rerelease"
+   ]
+  },
+  {
+   "gate": "CLI benchmark overall",
+   "ok": true,
+   "summary": {
+    "passage_hit_at_1": "2/2",
+    "passage_hit_at_3": "2/2",
+    "false_accepts": "0/5",
+    "coverage_admitted": "2/7"
+   }
+  },
+  {
+   "gate": "shared path: API and CLI return identical index, ranks, timing and admission",
+   "ok": true,
+   "compared": [
+    [
+     "q01_piano_to_boss",
+     true
+    ],
+    [
+     "q02_boss_to_piano",
+     true
+    ],
+    [
+     "q04_lookalike_query",
+     true
+    ],
+    [
+     "q05_waltz_no_match",
+     true
+    ],
+    [
+     "q06_march_no_match",
+     true
+    ],
+    [
+     "q07_bridge_only_in_duplicates",
+     true
+    ],
+    [
+     "lantern_piano@3.4-9.1",
+     true
+    ],
+    [
+     "lantern_boss@20.0-24.0",
+     true
+    ],
+    [
+     "lantern_piano@26.0-31.0",
+     true
+    ]
+   ]
+  },
+  {
+   "gate": "shared path: exactly one retrieval entry point, called by both server and CLI",
+   "ok": true,
+   "defined_in": [
+    "search.py"
+   ]
+  },
+  {
+   "gate": "changed query span changes the aligned output (input-sensitive)",
+   "ok": true,
+   "base": 4.0,
+   "moved": 4.1
+  },
+  {
+   "gate": "runtime ranking never reads labels",
+   "ok": true
+  },
+  {
+   "gate": "failure taxonomy: empty, in-progress, missing audio, internal failure, no match and too short are distinct",
+   "ok": true,
+   "got": {
+    "empty": "index_empty",
+    "indexing": "indexing",
+    "unavailable": "unavailable",
+    "failed": "failed",
+    "no_match": "no_reliable_match",
+    "too_short": "query_too_short_or_ambiguous"
+   }
+  },
+  {
+   "gate": "missing audio is never returned as a match",
+   "ok": true,
+   "status": "no_reliable_match"
+  },
+  {
+   "gate": "latency measured cold and warm (recorded, not a pass/fail target)",
+   "ok": true,
+   "warm": {
+    "what": "features in memory, search() only, cycling the 7 dev queries",
+    "n": 70,
+    "search_ms_p50": 134.16,
+    "search_ms_p95": 186.79
+   },
+   "cold": {
+    "what": "fresh empty feature cache: decode + features for all tracks, then first search",
+    "n": 3,
+    "index_build_ms_p50": 239.44,
+    "index_build_ms_p95": 258.37,
+    "build_plus_first_search_ms_p50": 338.5,
+    "build_plus_first_search_ms_p95": 349.41
+   }
+  },
+  {
+   "gate": "real-browser journey (keyboard, A/B phase, loop, touch, mobile, states, recording)",
+   "ok": true,
+   "failed": [],
+   "checks": 29
+  }
+ ],
+ "ok": true
+}

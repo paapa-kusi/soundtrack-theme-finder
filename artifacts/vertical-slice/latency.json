@@ -1,0 +1,25 @@
+{
+ "host": {
+  "machine": "x86_64",
+  "processor": "i386",
+  "platform": "macOS-26.7.3-x86_64-i386-64bit-Mach-O",
+  "python": "3.13.5",
+  "cpu_count": 16
+ },
+ "catalog_tracks": 7,
+ "feature_version": "pc2stream-v2",
+ "cold": {
+  "what": "fresh empty feature cache: decode + features for all tracks, then first search",
+  "n": 3,
+  "index_build_ms_p50": 239.44,
+  "index_build_ms_p95": 258.37,
+  "build_plus_first_search_ms_p50": 338.5,
+  "build_plus_first_search_ms_p95": 349.41
+ },
+ "warm": {
+  "what": "features in memory, search() only, cycling the 7 dev queries",
+  "n": 70,
+  "search_ms_p50": 134.16,
+  "search_ms_p95": 186.79
+ }
+}

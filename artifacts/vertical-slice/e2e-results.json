@@ -1,0 +1,199 @@
+{
+ "ok": true,
+ "checks": [
+  {
+   "name": "no autoplay on load",
+   "ok": true,
+   "playing": false,
+   "ctx": "none"
+  },
+  {
+   "name": "keyboard reaches Find by Tab",
+   "ok": true
+  },
+  {
+   "name": "focus is visible on Find",
+   "ok": true,
+   "outline": "solid"
+  },
+  {
+   "name": "known cross-track return: first admitted is the boss arrangement within 1 s",
+   "ok": true,
+   "status": "matched",
+   "first": "lantern_boss",
+   "start": 4,
+   "onset_error_s": 0,
+   "key_shift": 6,
+   "tempo_ratio": 1.462,
+   "click_to_result_ms": 127
+  },
+  {
+   "name": "result announced in live region",
+   "ok": true,
+   "announcement": "1 match in 4 searched tracks. Best: Lantern Siege (boss arrangement), 4 seconds to 8 seconds, strong match, 6 semitones higher."
+  },
+  {
+   "name": "no autoplay after search",
+   "ok": true
+  },
+  {
+   "name": "A to B keeps phrase position within 250 ms",
+   "ok": true,
+   "from": "A",
+   "to": "B",
+   "before": 4.42,
+   "after": 5.0986666666666665,
+   "mapped": 5.04,
+   "dt": 0.058666666666666645,
+   "error_s": 0,
+   "playing": true,
+   "loop": true
+  },
+  {
+   "name": "matched span B is decoded and audible",
+   "ok": true,
+   "rms": 0.23999588938379843
+  },
+  {
+   "name": "B to A keeps phrase position within 250 ms",
+   "ok": true,
+   "from": "B",
+   "to": "A",
+   "before": 6.309333333333333,
+   "after": 6.333846153846152,
+   "mapped": 6.275179487179486,
+   "dt": 0.05866666666666642,
+   "error_s": 0,
+   "playing": true,
+   "loop": true
+  },
+  {
+   "name": "T shortcut switches side",
+   "ok": true,
+   "active": "B"
+  },
+  {
+   "name": "loop resets to the same phrase",
+   "ok": true,
+   "wrapped": true,
+   "max_pos": 7.896140350877193,
+   "span": [
+    4,
+    7.9
+   ],
+   "after_wrap": 4.044140350877193
+  },
+  {
+   "name": "pause stays stable across a switch and keeps phase",
+   "ok": true,
+   "phase_b": 0.9029419703103909,
+   "phase_a": 0.9029419703103908
+  },
+  {
+   "name": "genuine no-match shows explicit no-match state",
+   "ok": true,
+   "status": "no_reliable_match",
+   "text": "No reliable match in 6 searched tracks. The closest candidate did not pass the threshold."
+  },
+  {
+   "name": "same-harmony lookalike query is not admitted",
+   "ok": true,
+   "status": "no_reliable_match"
+  },
+  {
+   "name": "late response for an older selection is ignored",
+   "ok": true,
+   "shown_req": {
+    "track_id": "lantern_piano",
+    "start_sec": 14.3,
+    "end_sec": 20
+   },
+   "status": "no_reliable_match"
+  },
+  {
+   "name": "all visible controls have accessible names",
+   "ok": true,
+   "unnamed": []
+  },
+  {
+   "name": "polite live region and alert region exist",
+   "ok": true
+  },
+  {
+   "name": "interaction recording saved",
+   "ok": true
+  },
+  {
+   "name": "touch drag on waveform marks a phrase",
+   "ok": true,
+   "span": {
+    "start": 2.9,
+    "end": 8.6
+   }
+  },
+  {
+   "name": "mobile search finds the boss arrangement",
+   "ok": true,
+   "status": "matched"
+  },
+  {
+   "name": "mobile tap A/B switch while playing",
+   "ok": true,
+   "active": "B"
+  },
+  {
+   "name": "no horizontal page scroll at 390 px",
+   "ok": true,
+   "overflow_px": 0
+  },
+  {
+   "name": "empty index has its own state",
+   "ok": true,
+   "pill": "∅ Library is empty"
+  },
+  {
+   "name": "in-progress index shows progress and blocks search with a reason",
+   "ok": true,
+   "pill": "◌ Preparing library for search: 0 of 7",
+   "note": "This track is still being prepared for search."
+  },
+  {
+   "name": "missing source audio is marked unavailable and cannot be played",
+   "ok": true,
+   "row": "Lantern Siege (boss arrangement)0:31.0 · brass, strings, drums, F# minor, 120 BPM⚠ Unavailable: audio file missing",
+   "text": "“Lantern Siege (boss arrangement)” is unavailable, so it cannot be played or searched. Reason: audio file missing."
+  },
+  {
+   "name": "search still works without the missing track and never returns it",
+   "ok": true,
+   "status": "no_reliable_match"
+  },
+  {
+   "name": "internal failure shows search-failed with error id, retry and alert",
+   "ok": true,
+   "text": "Search failed. This is a problem with the app, not with the phrase you chose. Error id: ec81d6fe."
+  },
+  {
+   "name": "failure and empty messages are distinct",
+   "ok": true,
+   "messages": {
+    "empty": "∅ Library is empty",
+    "indexing": "◌ Preparing library for search: 0 of 7",
+    "unavailable": "“Lantern Siege (boss arrangement)” is unavailable, so it cannot be played or searched. Reason: audio file missing.",
+    "failed": "Search failed. This is a problem with the app, not with the phrase you chose. Error id: ec81d6fe.",
+    "no_match": "No reliable match in 6 searched tracks. The closest candidate did not pass the threshold."
+   }
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "errors": []
+  }
+ ],
+ "browser": "chromium (Playwright 1.65.2, headless)",
+ "notes": [
+  "Audio plays through Chromium's headless audio sink; timing comes from AudioContext.currentTime.",
+  "The recording is video only. Playwright does not capture audio.",
+  "axe-core was not run (not installed); accessibility checks here are named controls, live regions, focus outline and keyboard flow."
+ ]
+}

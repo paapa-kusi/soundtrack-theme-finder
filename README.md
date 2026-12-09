@@ -52,7 +52,7 @@ python3 -m unittest discover -s tests
 
 ## Results on the development library
 
-These are from the B1 candidate run. They are case-level evidence on 7 queries, and the threshold was calibrated on the same queries.
+These are from the acceptance run on commit `e0ce837` (clean tree). That commit's evidence is in `artifacts/vertical-slice/evidence.json`. They are case-level evidence on 7 queries, and the threshold was calibrated on the same queries.
 
 | Query | What changes | Outcome |
 |---|---|---|
@@ -66,9 +66,9 @@ These are from the B1 candidate run. They are case-level evidence on 7 queries, 
 Joint passage Hit@1 at IoU 0.5 is 2/2, with 0/5 false accepts. Admission threshold `tau_abs` = 0.8605. The lowest true match scored 0.884 and the highest non-match 0.837 (`data/dev/retrieval_config.json`).
 
 Latency on the build host (Intel x86_64 Mac, 16 logical CPUs, Python 3.13.5, single process, 7 tracks):
-- Warm `search()`: p50 159 ms, p95 251 ms (n = 70).
-- Cold, with an empty feature cache (index all tracks, then the first search): p50 333 ms, p95 356 ms (n = 3).
-- Browser click to result: about 120 ms.
+- Warm `search()`: p50 134 ms, p95 187 ms (n = 70).
+- Cold, with an empty feature cache (index all tracks, then the first search): p50 339 ms, p95 349 ms (n = 3).
+- Browser click to result: 127 ms (one sample, headless Chromium).
 
 See `latency.json` for the exact numbers from each run.
 
