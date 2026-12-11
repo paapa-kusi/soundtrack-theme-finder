@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .synth import SR
+from .audio import SR
 
 FEATURE_VERSION = "pc2stream-v2"
 N_FFT = 4096

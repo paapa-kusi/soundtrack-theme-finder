@@ -1,0 +1,11 @@
+{
+ "config_hash": "306f7b36d464592f",
+ "index_version": "coverhunter-8ab82d0-g40/pc2stream-v2/sr22050",
+ "host": "i386",
+ "positives": 7,
+ "track_hits": 3,
+ "span_hits": 2,
+ "negatives": 16,
+ "false_accepts": 6,
+ "median_search_ms": 609
+}
