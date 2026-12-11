@@ -49,8 +49,8 @@ kbd { font-family: ui-monospace, monospace; font-size: 0.8em; border: 1px solid 
 .drop[data-state="unsupported"] { border-color: var(--bad); }
 .drop-status { overflow-wrap: anywhere; margin: var(--s1) 0 0; }
 
-.deck { display: grid; gap: var(--s2); margin-top: var(--s2); }
-.card { border: 1px solid var(--line); border-radius: 8px; padding: var(--s2) var(--s3); background: var(--panel); }
+.deck { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); margin-top: var(--s2); }
+.card { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: var(--s2) var(--s3); background: var(--panel); }
 .card[data-active="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .card-head { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .ttl { font-weight: 600; font-size: 0.95rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
@@ -93,6 +93,6 @@ fieldset.span input { width: 84px; font-variant-numeric: tabular-nums; }
 .keys dd { margin: 0; }
 #evidence-body dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--s3); margin: var(--s2) 0; }
 #evidence-body dt { font-weight: 600; } #evidence-body dd { margin: 0; overflow-wrap: anywhere; }
-@media (min-width: 640px) { .deck { grid-template-columns: 1fr 1fr; } .wave { height: 80px; } }
-@media (max-width: 480px) { .drops { grid-template-columns: 1fr; } .metrics { grid-template-columns: 1fr; } .metrics > div { display: flex; justify-content: space-between; gap: var(--s2); } }
+@media (min-width: 640px) { .deck { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .wave { height: 80px; } }
+@media (max-width: 480px) { .drop-hint { display: none; } .drop-title { font-size: 0.8rem; } .metrics { grid-template-columns: 1fr; } .metrics > div { display: flex; justify-content: space-between; gap: var(--s2); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

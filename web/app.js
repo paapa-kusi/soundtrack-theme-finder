@@ -163,6 +163,7 @@ function drawWaves() { drawCanvas($("canvas-a"), track(S.trackId)); drawCanvas($
 // Highlights: the query motif in A, the detected recurrence in B (positions are fractions of the track).
 function placeSel(el, tr, sp) {
   const d = tr ? tr.duration_sec || 1 : 1;
+  el.hidden = !sp;
   el.style.left = sp ? `${(sp.start / d) * 100}%` : "0%";
   el.style.width = sp ? `${((sp.end - sp.start) / d) * 100}%` : "0%";
 }
@@ -550,6 +551,7 @@ function enterCompare(m, user) {
   $("side-b").setAttribute("aria-label", `Hear B, ${m.title}, ${fmt(m.start_sec)} to ${fmt(m.end_sec)}`);
   $("b-credit").textContent = m.attribution ? `B: ${m.title} · ${m.attribution}` : "";
   $("sides").hidden = false; renderTrack();
+  getCtx(); Promise.all([buffer(S.sides.A.trackId), buffer(S.sides.B.trackId)]).catch(() => {});  // decode both sides now so the first A/B switch is instant
   if (user) { announce(`B is now ${m.title} at ${fmt(m.start_sec)}. Press Play.`); $("side-b").focus(); }
 }
 function exitCompare() {
