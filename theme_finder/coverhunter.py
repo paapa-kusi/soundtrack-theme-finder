@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import scipy.sparse
 
+ENCODER_TAG = "coverhunter-8ab82d0-g40"   # which published checkpoint produced cached frames
 ROOT = Path(__file__).resolve().parent.parent
 ONNX = Path(os.environ.get("STF_MODEL", ROOT / "models" / "coverhunter.onnx"))
 SR = 16000

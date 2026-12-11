@@ -16,11 +16,12 @@ from pathlib import Path
 
 import numpy as np
 
+from . import coverhunter as ch
 from . import features as F
-from .align import banded_dtw, rigid_search
 from .index import Index
+from .match import passage_match
 
-CONFIG_PATH = Path(__file__).resolve().parent.parent / "data" / "dev" / "retrieval_config.json"
+CONFIG_PATH = Path(__file__).resolve().parent.parent / "data" / "soundtrack" / "retrieval_config.json"
 
 STATUS_TEXT = {
     "matched": "Found where this phrase comes back.",
@@ -29,6 +30,7 @@ STATUS_TEXT = {
     "invalid_query": "The selected span is outside this recording.",
     "indexing": "The library is still being prepared for search.",
     "not_indexed": "This recording is not in the search index.",
+    "model_missing": "The matching model is not installed, so this recording cannot be searched yet. Run scripts/fetch_model.py once (see the README).",
     "unavailable": "This recording is unavailable, so it cannot be played or searched.",
     "index_empty": "The library is empty. Add rights-cleared recordings to the catalog to search.",
     "failed": "Search failed. This is a problem with the app, not with the phrase you chose.",
@@ -57,11 +59,37 @@ def _result(status: str, req: SearchRequest | None, config: dict, index_version:
     out = {"status": status, "message": STATUS_TEXT[status],
            "request": asdict(req) if req else None,
            "index_version": index_version, "config_hash": config_hash(config),
-           "thresholds": {k: config[k] for k in ("tau_abs", "tau_margin", "tau_strong")},
+           "thresholds": {"tau_abs": None, "tau_strong": None},
            "searched": 0, "pending": [], "excluded": [], "unavailable": [],
            "matches": [], "candidates": [], "error_id": None, "progress": None, "reason": ""}
     out.update(extra)
     return out
+
+
+def thresholds(config: dict, span_sec: float) -> tuple[float, float]:
+    """(admission, strong) similarity thresholds for a query span, interpolated over the val-calibrated table."""
+    t = np.array(config["tau_by_span"], dtype=float)
+    return float(np.interp(span_sec, t[:, 0], t[:, 1])), float(np.interp(span_sec, t[:, 0], t[:, 2]))
+
+
+def key_shift(qf: dict, tf: dict, path: list, hop: float) -> tuple[int, float]:
+    """Semitones to add to the query so it matches the passage, from the pitch-class features along the DTW path.
+
+    Returns (shift 0..11, margin of the best shift over the runner-up in mean cosine)."""
+    pairs = path[:: max(1, len(path) // 40)]
+    qa, ta = qf["full"], tf["full"]
+    score = np.zeros(12)
+    n = 0
+    for qi, ti in pairs:
+        a = int(round(qi * hop * F.FPS)); b = int(round(ti * hop * F.FPS))
+        if 0 <= a < len(qa) and 0 <= b < len(ta) and qf["active"][a] and tf["active"][b]:
+            score += np.array([float(np.dot(np.roll(qa[a], k), ta[b])) for k in range(12)])
+            n += 1
+    if n == 0:
+        return 0, 0.0
+    score /= n
+    order = np.argsort(-score)
+    return int(order[0]), float(score[order[0]] - score[order[1]])
 
 
 def _fmt_shift(k: int) -> int:
@@ -95,6 +123,8 @@ def _search(index: Index, req: SearchRequest, config: dict) -> dict:
         return _result("unavailable", req, config, ver, reason=q.reason)
     if q.status in ("pending", "indexing"):
         return _result("indexing", req, config, ver, progress={"done": snap["done"], "total": snap["total"]})
+    if q.status == "needs_model":
+        return _result("model_missing", req, config, ver, reason=q.reason)
     if q.status != "indexed":
         return _result("not_indexed", req, config, ver, reason=q.reason)
 
@@ -107,8 +137,8 @@ def _search(index: Index, req: SearchRequest, config: dict) -> dict:
         return _result("query_too_short_or_ambiguous", req, config, ver, reason=f"span {span:.2f}s shorter than {config['min_query_sec']}s")
     if span > config["max_query_sec"]:
         return _result("query_too_short_or_ambiguous", req, config, ver, reason=f"span {span:.2f}s longer than {config['max_query_sec']}s")
-    n0, n1 = int(round(s * F.FPS)), int(round(e * F.FPS))
-    qf = {k: q.feats[k][n0:n1] for k in ("full", "upper", "active")}
+    f0, f1 = int(round(s * F.FPS)), int(round(e * F.FPS))
+    qf = {k: q.feats[k][f0:f1] for k in ("full", "upper", "active")}
     active = float(np.mean(qf["active"])) if len(qf["active"]) else 0.0
     full = qf["full"]
     variation = float(np.mean(1.0 - np.sum(full[1:] * full[:-1], axis=1))) if len(full) > 1 else 0.0
@@ -116,16 +146,11 @@ def _search(index: Index, req: SearchRequest, config: dict) -> dict:
     if active < config["min_active_fraction"] or variation < config["min_variation"]:
         return _result("query_too_short_or_ambiguous", req, config, ver, query_info=info,
                        reason="selection is mostly silent or a single sustained sound")
-    # Optional low-moving-melody guard (M2 R2): cumulative upper-stream frame-to-frame cosine movement.
-    # Absent or 0 disables it, so older configs behave and report exactly as before.
-    min_mm = float(config.get("min_melodic_movement") or 0.0)
-    if min_mm > 0:
-        up = qf["upper"]
-        movement = float(np.sum(1.0 - np.sum(up[1:] * up[:-1], axis=1))) if len(up) > 1 else 0.0
-        info["melodic_movement"] = round(movement, 3)
-        if movement < min_mm:
-            return _result("query_too_short_or_ambiguous", req, config, ver, query_info=info,
-                           reason=f"melodic movement {movement:.2f} below {min_mm} (mostly sustained notes)")
+    tau_abs, tau_strong = thresholds(config, span)
+    n0, n1 = int(round(s * ch.ENC_FPS)), int(round(e * ch.ENC_FPS))
+    if q.frames is None or n1 - n0 < 4:
+        return _result("model_missing" if q.frames is None else "query_too_short_or_ambiguous", req, config, ver, query_info=info)
+    Q = q.frames[n0:n1]
 
     excluded, pending, unavailable, eligible = [], [], [], []
     for tid, r in records.items():
@@ -140,47 +165,41 @@ def _search(index: Index, req: SearchRequest, config: dict) -> dict:
         elif not req.include_duplicates and r.dup_group == q.dup_group:
             excluded.append({"track_id": tid, "why": "duplicate or near-duplicate of the query recording"})
         elif not req.include_duplicates and r.dup_group != tid:
-            # Collapse every other duplicate group to its canonical recording (the earliest catalog
-            # entry of the audio-derived group) before scoring, so re-releases and remasters never
-            # enter the eligible ranking. Distinct arrangements are their own groups and stay eligible.
+            # Collapse every other duplicate group to its canonical recording before scoring, so re-releases and
+            # remasters never enter the eligible ranking. Distinct arrangements are their own groups.
             excluded.append({"track_id": tid, "why": f"duplicate or near-duplicate of {r.dup_group}; searched once as {r.dup_group}",
                              "canonical": r.dup_group})
         else:
             eligible.append(r)
 
     cands = []
+    hop = 1.0 / ch.ENC_FPS
     for r in eligible:
-        rsim, ratio, shift, m0 = rigid_search(qf, r.feats, config["alpha_upper"])
-        al = banded_dtw(qf, r.feats, config["alpha_upper"], shift, ratio, m0, config["dtw_band_frames"])
-        sim = rsim
-        qlen, tlen = n1 - n0, al.end - al.start + 1
-        step = max(1, len(al.path) // 24)
-        path = [[round((n0 + a) / F.FPS, 2), round(b / F.FPS, 2)] for a, b in al.path[::step]]
+        pm = passage_match(Q, r.frames)
+        t0, t1 = pm.start * hop, (pm.end + 1) * hop
+        shift, shift_margin = key_shift(q.feats, r.feats, [(n0 + a, b) for a, b in pm.path], hop)
+        qlen, tlen = e - s, max(t1 - t0, 1e-6)
+        step = max(1, len(pm.path) // 24)
+        path = [[round((n0 + a) * hop, 2), round(b * hop, 2)] for a, b in pm.path[::step]]
         cands.append({"track_id": r.meta["track_id"], "title": r.meta["title"],
-                      "start_sec": round(al.start / F.FPS, 2), "end_sec": round((al.end + 1) / F.FPS, 2),
-                      "similarity": round(sim, 4), "dtw_similarity": round(1.0 - al.cost, 4),
-                      "transposition_semitones": al.shift, "key_shift_semitones": _fmt_shift(al.shift),
+                      "start_sec": round(t0, 2), "end_sec": round(t1, 2),
+                      "similarity": round(pm.score, 4),
+                      "transposition_semitones": shift, "key_shift_semitones": _fmt_shift(shift),
+                      "key_shift_margin": round(shift_margin, 4),
                       "tempo_ratio": round(qlen / tlen, 3), "alignment_ratio": round(tlen / qlen, 3),
                       "path": path, "attribution": r.meta.get("attribution_text", ""), "dup_group": r.dup_group})
     cands.sort(key=lambda c: (-c["similarity"], c["track_id"]))
-    sims = [c["similarity"] for c in cands]
     lo, hi = config["ratio_bounds"]
     for i, c in enumerate(cands):
-        others = sims[:i] + sims[i + 1:]
-        bg = float(np.median(others)) if others else 0.0
         c["rank"] = i + 1
-        c["background_median"] = round(bg, 4)
-        c["margin_over_background"] = round(c["similarity"] - bg, 4)
         fails = []
-        if c["similarity"] < config["tau_abs"]:
+        if c["similarity"] < tau_abs:
             fails.append("similarity below admission threshold")
-        if c["margin_over_background"] < config["tau_margin"]:
-            fails.append("does not stand out from the rest of the catalog")
         if not lo <= c["alignment_ratio"] <= hi:
             fails.append("implausible tempo change")
         c["gate_failures"] = fails
         c["admitted"] = not fails
-        c["strength"] = ("strong" if c["similarity"] >= config["tau_strong"] else "possible") if c["admitted"] else "below_threshold"
+        c["strength"] = ("strong" if c["similarity"] >= tau_strong else "possible") if c["admitted"] else "below_threshold"
     copies: dict[str, list] = {}
     for e in excluded:
         if "canonical" in e:
@@ -199,7 +218,7 @@ def _search(index: Index, req: SearchRequest, config: dict) -> dict:
     status = "matched" if matches else "no_reliable_match"
     return _result(status, req, config, ver, searched=len(eligible), pending=sorted(pending), excluded=excluded,
                    unavailable=unavailable, matches=matches, candidates=cands, query_info=info,
-                   catalog=snap["total"])
+                   catalog=snap["total"], thresholds={"tau_abs": round(tau_abs, 4), "tau_strong": round(tau_strong, 4)})
 
 
 def comparable(result: dict) -> dict:

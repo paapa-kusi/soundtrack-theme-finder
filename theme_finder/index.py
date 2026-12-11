@@ -24,7 +24,8 @@ import numpy as np
 
 from . import features as F
 from .provenance import check_entry, load_manifest
-from .synth import SR, read_wav
+from . import coverhunter as ch
+from .audio import SR, read_wav, to_16k
 
 NEAR_DUP_COS = 0.9
 NEAR_DUP_DUR_TOL = 0.02
@@ -36,6 +37,7 @@ class TrackRecord:
     status: str = "pending"
     reason: str = ""
     feats: dict | None = None
+    frames: np.ndarray | None = None   # encoder frames (T, 128) at ch.ENC_FPS; None until the model has seen the audio
     peaks: list = field(default_factory=list)
     dup_group: str = ""
     prep: str = "pending"      # pending|indexing|prepared|indexed|unavailable|failed (progress only)
@@ -43,8 +45,12 @@ class TrackRecord:
 
 
 class Index:
-    def __init__(self, manifest_path: Path, data_dir: Path, cache_dir: Path | None, delay: float = 0.0):
+    def __init__(self, manifest_path: Path, data_dir: Path, cache_dir: Path | None, delay: float = 0.0,
+                 frames_dir: Path | None = None):
         self.manifest_path, self.data_dir = Path(manifest_path), Path(data_dir)
+        # read-only frames shipped next to the library (derived from its audio); the model is then not needed to search it
+        self.frames_dir = Path(frames_dir) if frames_dir else self.data_dir / "frames"
+        self._sess = None
         self.cache_dir = Path(cache_dir) if cache_dir else None
         self.delay = delay
         self.lock = threading.Lock()
@@ -53,7 +59,7 @@ class Index:
             self.tracks[e["track_id"]] = TrackRecord(meta=e, dup_group=e["track_id"])
         self.state = "empty" if not self.tracks else "pending"
         self.phase = "features" if self.tracks else "ready"
-        self.version = f"{F.FEATURE_VERSION}/sr{SR}/hop{F.HOP}"
+        self.version = f"{ch.ENCODER_TAG}/{F.FEATURE_VERSION}/sr{SR}"
 
     # ---- building -------------------------------------------------------
     def build(self) -> "Index":
@@ -81,10 +87,16 @@ class Index:
             with self.lock:
                 rec.playable = new.playable = True
             try:
-                feats, peaks = self._load_or_compute(rec.meta)
-                new.feats, new.peaks, new.status, new.prep = feats, peaks, "indexed", "indexed"
+                feats, peaks, frames = self._load_or_compute(rec.meta)
+                new.feats, new.peaks, new.frames = feats, peaks, frames
+                if frames is None:
+                    new.status = new.prep = "needs_model"
+                    new.reason = "the matching model is not installed (run scripts/fetch_model.py once)"
+                else:
+                    new.status = new.prep = "indexed"
                 with self.lock:
-                    rec.peaks, rec.prep = peaks, "prepared"
+                    rec.peaks, rec.prep = peaks, ("prepared" if frames is not None else "needs_model")
+                    rec.reason = new.reason
             except Exception as exc:  # recorded per track; search reports it
                 new.status = new.prep = "failed"
                 new.reason = f"feature extraction failed: {exc}"
@@ -106,20 +118,41 @@ class Index:
         th.start()
         return th
 
+    def _session(self):
+        if self._sess is None and ch.ONNX.exists():
+            self._sess = ch.session(threads=2)
+        return self._sess
+
+    def _frames(self, meta: dict, x22: np.ndarray):
+        key = f"{meta['content_sha256']}.{ch.ENCODER_TAG}.frames.npy"
+        for d in (self.frames_dir, self.cache_dir):
+            if d and (Path(d) / key).exists():
+                return np.load(Path(d) / key).astype(np.float32)
+        sess = self._session()
+        if sess is None:
+            return None
+        H = ch.encode(sess, to_16k(x22))
+        if self.cache_dir:
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+            tmp = self.cache_dir / (key + ".tmp.npy")
+            np.save(tmp, H.astype(np.float16)); tmp.replace(self.cache_dir / key)
+        return H
+
     def _load_or_compute(self, meta: dict):
         key = f"{meta['content_sha256']}.{F.FEATURE_VERSION}.sr{SR}.hop{F.HOP}.npz"
         cpath = self.cache_dir / key if self.cache_dir else None
+        x = read_wav((self.data_dir / meta["audio_relpath"]).read_bytes())
         if cpath and cpath.exists():
             z = np.load(cpath)
-            return {k: z[k] for k in ("full", "upper", "active")}, z["peaks"].tolist()
-        x = read_wav((self.data_dir / meta["audio_relpath"]).read_bytes())
-        feats, peaks = F.features(x), F.peaks(x)
-        if cpath:
-            cpath.parent.mkdir(parents=True, exist_ok=True)
-            tmp = cpath.with_suffix(".tmp.npz")
-            np.savez_compressed(tmp, peaks=np.array(peaks), **feats)
-            tmp.replace(cpath)
-        return feats, peaks
+            feats, peaks = {k: z[k] for k in ("full", "upper", "active")}, z["peaks"].tolist()
+        else:
+            feats, peaks = F.features(x), F.peaks(x)
+            if cpath:
+                cpath.parent.mkdir(parents=True, exist_ok=True)
+                tmp = cpath.with_suffix(".tmp.npz")
+                np.savez_compressed(tmp, peaks=np.array(peaks), **feats)
+                tmp.replace(cpath)
+        return feats, peaks, self._frames(meta, x)
 
     # ---- reading --------------------------------------------------------
     def snapshot(self) -> dict:
