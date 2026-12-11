@@ -1,85 +1,91 @@
 # Soundtrack Theme Finder
 
-Mark a short phrase in one recording. The app finds where that phrase comes back in a different recording, even when the key, tempo or instruments change, and plays both moments on one transport. When the evidence is weak it says "no reliable match" instead of guessing.
+A local listening app. Pick a short passage (8 to 30 s) from one soundtrack and it looks for where that musical theme comes back in other tracks, then plays both moments side by side (A/B) with two waveforms, the key shift in semitones, the tempo ratio and a confidence band. You can also drop in two of your own audio files (MP3 or WAV); they are compared on your machine and never uploaded.
 
-Status: **development demonstration on three real recordings.** Everything runs locally on CPU, with no account, API key, GPU or network at run time. Three recordings show the workflow; they say nothing about music in general.
+Status: working research prototype on a local branch. Nothing is deployed or pushed. See [Known limits](#known-limits) before trusting any single answer.
 
-## Quick start: listen to the real library
+## Quick start (CPU only, no account, key or GPU)
 
-Needs Python 3.11+ with NumPy and `ffmpeg` on `PATH`. If `python3 -c "import numpy"` fails, run `export PATH="/opt/anaconda3/bin:$PATH"` first (the build host's Anaconda).
-
-```sh
-python3 data/real/prepare.py --source-dir "$HOME/Projects/soundtrack-theme-finder/.crew/evidence/real-pair"
-python3 -m theme_finder.cli --data data/real validate
-python3 -m theme_finder.server --data-dir data/real --config data/real/retrieval_config.json
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt                       # numpy, scipy, onnxruntime
+# 1. the 24 gallery WAVs are not in git; copy them from a prepared source dir (sha256-checked)
+python3 -m theme_finder.prepare --source-dir /path/to/library
+# 2. one-time model fetch (needed only for Drop Your Own; the gallery ships precomputed frames)
+pip install torch pyyaml gdown                        # export-time only
+python3 scripts/fetch_model.py                        # writes models/coverhunter.onnx (11.7 MB), checks a golden output
+# 3. run
+python3 -m theme_finder.server --port 8765            # open http://127.0.0.1:8765
+python3 -m theme_finder.cli validate                  # rights/provenance check of the gallery manifest
+python3 -m theme_finder.cli eval --out runs/gallery   # same retrieval path the app uses, on annotated pairs
 ```
 
-The source directory above holds the MP3s already downloaded on the build host. `prepare.py` checks each MP3's size and sha256 and each WAV's file and PCM hashes, and places nothing that does not match. The WAVs are not committed.
-
-**No local copy?** Save these exact files into any directory under the names shown, then pass that directory as `--source-dir`:
-
-| Save as | Source |
-|---|---|
-| `debra_air.mp3` | https://www.de-bra.nl/muziek/Air.mp3 |
-| `papalin_air.mp3` | IMSLP #185293, https://imslp.org/wiki/Special:ReverseLookup/185293 |
-| `debra_kanon.mp3` | https://www.de-bra.nl/muziek/Kanon.mp3 |
-
-Then open http://127.0.0.1:8765/ (loopback only). Nothing plays until you press Play.
-
-1. De Bra's Air opens with **9.5 to 25.4 s** marked as the *Suggested phrase* (`featured_phrase` in the manifest, bars 2–3; catalog curation that search never reads). Press **▶ Play** to hear it.
-2. Press **Find this theme**. It returns a *possible* match in Papalin's recorder Air at **57.2 to 73.8 s**, 2 semitones lower.
-3. Press **A** and **B** (or `T`) to switch performances. The single Play/Pause transport keeps your place in the phrase, and **⟲ Loop** repeats it.
-4. Abstention: choose the Kanon, set 2.4 to 18.4 s, and press Find. The app answers **no reliable match**.
-
-Drag on the waveform, type times, or press `[` / `]` at the playhead to mark your own phrase. Shortcuts inside the player: Space play/pause, `F` find, `T` switch A/B, `L` loop. Without `--config data/real/retrieval_config.json` the server uses the synthetic development threshold and the real tracks get "no reliable match".
-
-## Credits and rights
-
-`data/real/manifest.jsonl` pins each recording by exact bytes, with composition, arrangement and recording rights recorded separately:
-
-| track_id | Credit | Rights |
-|---|---|---|
-| `debra_air` | J.S. Bach, Orchestral Suite No. 3 BWV 1068: II. Air. Arranged and performed by Paul De Bra (Professor P), accordions. https://www.de-bra.nl/muziek/Air.mp3 | Composition public domain; arrangement and recording CC BY 4.0 |
-| `papalin_air` | Same Air, arranged and performed by Papalin, recorders. https://imslp.org/wiki/Special:ReverseLookup/185293 | Composition public domain; arrangement and recording CC BY 3.0 |
-| `debra_kanon` | J. Pachelbel, Canon in D (Kanon). Arranged and performed by Paul De Bra (Professor P), accordions. https://www.de-bra.nl/muziek/Kanon.mp3 | Composition public domain; arrangement and recording CC BY 4.0 |
-
-Change made to each: decoded and downmixed to 22.05 kHz mono WAV, with no edits, trims or gain. Full attribution text, source terms and one recorded IMSLP metadata conflict (the Kanon) are in each manifest row. The validator rejects any entry with unknown rights, missing fields or mismatched bytes; that track cannot be played or returned as a match.
-
-## Checks
-
-From a clean checkout with the WAVs prepared, `ffmpeg` on `PATH` and Playwright already cached (`npm install --offline`, ADR 0002):
-
-```sh
-node tests/browser/real-listen-slice.mjs "$(mktemp -d)/stf-real"
-STF_RAW_OUT="$(mktemp -d)/raw-search.jsonl" python3 -m unittest tests.test_real_search
-python3 -m unittest discover -s tests
-```
-
-The browser runner starts a fresh server on `data/real` with an empty feature cache and a new browser, then writes `receipt.json` with five checks: (1) rights and hashes over the exact bytes; (2) the suggested phrase lands on Papalin's repeat; (3) the Canon phrase abstains; (4) at 390 × 844 and desktop size, Find sits above the fold, there is one Play/Pause, no horizontal overflow, and A then B play non-silent audio inside their spans on the looping transport; (5) all 12 development windows go through the HTTP API and the CLI and must match byte for byte (`raw-api.jsonl`, `raw-cli.jsonl`), plus a short interaction recording. `interaction.webm` captures the page's Web Audio output, not a speaker; headless Chromium plays to a null sink, so no one listened. Timings in the receipt are single runs, not a benchmark. The second command saves direct and partner-removed raw results.
-
-The same search from the CLI (the API and CLI call the same `search()`):
-
-```sh
-python3 -m theme_finder.cli --data data/real --config data/real/retrieval_config.json search --track debra_air --start 9.5 --end 25.4
-```
-
-## Operating point and limitations
-
-`data/real/retrieval_config.json` is M2's post hoc **score-audited** recipe (R2): `tau_abs` 0.7471, `tau_strong` 0.818, `min_melodic_movement` 6.0. It was fitted on a different composition (Bach BWV 1043, with Handel and Brandenburg controls) and used no Air or Canon data, but it was set *after* recounting BWV 1043 bars 10–12 from the score. The strict preregistered point (R1, `tau_abs` 0.8075, frozen truth) admitted 0/8 Air queries. See `docs/research/real-calibration.md`.
-
-R2 on the 12 development windows (`tests/test_real_search.py`):
-- 5/8 Air queries matched at the right place (onset error 0.1–0.5 s, IoU 0.96–0.98 against score-derived repeat spans); 1/8 abstained just below the threshold; 1/8 was refused by the melodic-movement guard.
-- **1/8 matched the wrong passage.** Q1 (De Bra 1.5–17.4 s) finds the right recording but lands at 206.5 s instead of 1.7 or 49.7 s (similarity 0.7549). A selection that starts on the long opening note can still mis-localize.
-- 0/12 false accepts: 0/4 Canon queries and 0/8 Air queries with the true partner removed.
-
-Every R2 admission is below `tau_strong`, so the app labels it *possible*. These are separate cases, not a rate. Air and Canon were seen while choosing the method, so this is a development demonstration, not a blind test against the frozen evaluation set. Other limits: A/B mapping is proportional and approximate under uneven tempo; only 22.05 kHz mono 16-bit WAV is accepted; no human listening session, manual screen-reader test or axe-core run has been done.
+Runtime needs: Python 3.11+, numpy, scipy, onnxruntime. Browser tests additionally need Node and Playwright (`tests/browser/`).
 
 ## How it works
 
-`theme_finder/provenance.py` checks rights and hashes, `features.py` builds 10 fps two-stream pitch-class features with NumPy, `index.py` caches them and groups duplicates from the audio, `align.py` runs a 12-shift × 25-tempo rigid match then banded subsequence DTW, and `search.py` is the only retrieval entry point for both `server.py` (loopback API and static UI in `web/`) and `cli.py`. The query recording and its duplicates are excluded, and no labels are read at runtime. Design records: [ADR 0001](docs/adr/0001-numpy-only-runtime.md), [ADR 0002](docs/adr/0002-playwright-dev-dependency.md), [ADR 0003](docs/adr/0003-rigid-tempo-grid-then-banded-dtw.md).
+1. 16 kHz mono audio -> constant-Q spectrogram (NumPy) -> CoverHunter conformer encoder (ONNX, zero-shot, no training here) -> one 128-d vector per 0.48 s.
+2. A query passage is cut from the query track's own frames and matched against every other track with a subsequence DTW (`theme_finder/match.py`), which returns where it starts and ends and the alignment path.
+3. Scores are z-normalised per reference track against a fixed cohort of 93 public-domain / CC excerpts (`data/cohort/`), because some references score high against everything. Thresholds per span length live in `data/soundtrack/retrieval_config.json` and come from the INST-dev set (`bench/calibrate.py`).
+4. Key shift comes from pitch-class features along the alignment path; tempo ratio is query length over aligned length.
 
-The earlier seven-track synthetic library walkthrough, its acceptance runner and results are kept at commit `80fa80b`.
+The app and the CLI benchmarks call the same functions; there are no hard-coded answers.
 
-## Who did what
+## Results (all numbers from the code in this repo; commands and commit SHAs in `bench/results/test-runs.log`)
 
-The recordings belong to their credited performers and arrangers.
+Protocol, pinned before scoring: [`bench/PROTOCOL.md`](bench/PROTOCOL.md) (addenda A to C record every change and when it was made relative to test results).
+
+**Covers80** (80 songs x 2 versions, 160 real recordings; split by song into 40 val / 40 test, seed 20261211). Local evaluation only: it is commercial music and is not in this repository or any bundle. Thresholds always from val. 80 test recordings.
+
+| Method (test) | MAP | P@1 | mean rank of true partner | FPR at val tau | TPR |
+|---|---|---|---|---|---|
+| DSP: CENS + subsequence DTW | 0.316 | 0.225 | 22.2 | 0.062 | 0.000 |
+| DSP: CENS + Qmax (Serra-style) | 0.588 | 0.537 | 12.7 | 0.050 | 0.450 |
+| CoverHunter whole-track embedding | 0.949 | 0.938 | 2.3 | 0.075 | 0.825 |
+| CoverHunter frame DTW | 0.944 | 0.912 | 2.7 | 0.075 | 0.775 |
+| 30 s excerpt queries, DSP Qmax | 0.479 | 0.413 | | 0.046 | 0.260 |
+| 30 s excerpt queries, CoverHunter slice + passage DTW (val tau 0.60) | 0.899 | 0.875 | 3.0 | 0.133 | 0.792 |
+| **Shipped recipe**: slice + passage DTW + cohort z (tau 2.07 from INST-dev, not Covers80) | 0.898 | 0.867 | 2.8 | 0.125 | 0.800 |
+
+Paired bootstrap, CoverHunter whole vs DSP Qmax: delta MAP +0.361, 95% CI [0.228, 0.500]. The val-chosen thresholds did not hold their 5% false-positive target on test (7.5% to 15%); this is reported, not tuned away.
+
+**INST** (instrumental recordings of the same work by different performers/arrangers; Wikimedia Commons PD/CC; 22 families, split by family 11 dev / 11 test; 15 s excerpt queries; test = 37 recordings, 99 positive and 111 negative queries):
+
+| Engine (test) | P@1 | MAP | FPR | TPR | Note |
+|---|---|---|---|---|---|
+| Chroma Qmax (CENS) | 0.727 | 0.669 | 0.000 | 0.192 | dev tau |
+| Frame slice, raw | 0.909 | 0.851 | 0.000 | 0.364 | dev tau 0.73 |
+| Shipped recipe, first run (tau 2.01) | 0.909 | 0.841 | **0.514** | 0.889 | **failed**: threshold did not transfer |
+| Shipped recipe, corrected (tau 3.40) | 0.909 | 0.841 | 0.117 | 0.768 | **non-blind second look**, see below |
+
+What happened: the cohort is made of INST-dev recordings, so dev references saw their own family in their background and the dev threshold came out too low. The leak was found and confirmed on dev data only (tau 2.01 -> 3.40), documented in PROTOCOL Addendum C, then INST-test was re-scored. That second number was seen after the first, so it is not a clean held-out result. Even corrected, FPR 11.7% is above the 5% target. The normalisation did not improve ranking on test (MAP 0.841 vs 0.851 raw); it trades recall for abstention at a different operating point.
+
+**Gallery** (the 24 CC-licensed game-style tracks in `data/soundtrack/`; 25 annotated pairs, 40 negative queries; **development data: nothing was tuned on it, but we looked at it while building, so it is not a held-out result**):
+
+| Check | Result |
+|---|---|
+| Positives where the top admitted match is in the right family | 13 of 25 (several queries are listed once per target track) |
+| Positives with the right track and span (start within 1 s of annotation) | 9 of 25 |
+| False accepts: family-removed queries and queries from the 6 lookalike tracks | 5 of 40 |
+| Median search time | about 150 ms |
+
+With the first, leaky calibration (tau 2.0) the same gallery had 29 of 40 false accepts; the corrected thresholds give 5 of 40. Span accuracy is only meaningful on pairs 1 and 2, whose spans come from MIDI scores; the others are single-reviewed and machine-assisted (creator-disclosed lineage plus chroma alignment). No human listening review was done.
+
+## Known limits
+
+- The neural engine was trained on pop covers (SHS100K). On synth, chiptune and orchestral renderings of the same theme it is much weaker than on Covers80, and its embeddings of unrelated game tracks are often 0.7 to 0.99 similar. Lookalike hubs such as `broken_kingdom_piano` still pull matches from `better_world_orig` in some queries.
+- Operating points are loose: measured false-positive rates at the shipped thresholds were 11.7% (INST-test), 12.5% (Covers80 test windows) and 12.5% (gallery negatives) against a 5% design target. Treat "Possible" matches as leads, not answers, and use A/B to judge by ear.
+- Thresholds come from small calibration sets (INST-dev: 93 negative excerpts per span).
+- Machine load inflated early CPU timings. Embedding cost is dominated by the NumPy constant-Q front end (about 2 CPU-seconds per audio minute); a quiet-machine timing is still to be taken.
+
+## Licensing and rights
+
+- Gallery audio: CC-BY, CC-BY-SA 3.0/4.0 only, with per-track source page, licence quote and attribution text in `data/soundtrack/manifest.jsonl` and [`data/soundtrack/README.md`](data/soundtrack/README.md). The WAVs are converted (modified) copies; CC-BY-SA tracks stay share-alike. Uncertain-rights candidates were excluded and are listed there.
+- INST evaluation recordings and the cohort: Wikimedia Commons PD / CC0 / CC-BY / CC-BY-SA, see `data/instrumental/`.
+- **CoverHunter is not redistributed.** The upstream repository (Liu-Feng-deeplearning/CoverHunter, commit 8ab82d0) has no licence file, so its weights and source cannot be bundled without the author's permission. `scripts/fetch_model.py` downloads them from their public locations on your machine. `theme_finder/coverhunter.py` re-implements the upstream constant-Q front end in NumPy and is subject to the same caveat. Permissively licensed alternatives were not evaluated (Re-MOVE is AGPL-3.0, MERT-v1 is CC-BY-NC-4.0).
+- Covers80 is used locally for evaluation only and is never included in the repo or a deployment bundle.
+- The shipped `data/soundtrack/frames/*.npy` and `data/cohort/*.npz` are encoder outputs of the CC audio above, derived data of that audio.
+
+## Repository map
+
+`theme_finder/` engine, server and CLI. `web/` browser UI. `bench/` benchmark harness, frozen protocol, results. `data/soundtrack/` gallery manifest, pairs, shipped frames, config. `data/instrumental/` INST set metadata. `data/cohort/` normalisation cohort. `scripts/fetch_model.py` model setup. `tests/` unit tests and browser runners.

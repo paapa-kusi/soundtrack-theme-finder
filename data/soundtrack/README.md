@@ -1,6 +1,8 @@
 # Soundtrack Theme Finder — Curated Demo Library
 
-A 12-track library of real, openly licensed game soundtrack recordings from [OpenGameArt.org](https://opengameart.org/) curated for cross-arrangement leitmotif retrieval and hard-lookalike abstention.
+> Sections below describe the first 12 tracks in detail; the 12 added tracks are tabulated under "Second set". The audio files themselves are not in git.
+
+A 24-track library (8 theme families + lookalikes) of real, openly licensed game soundtrack recordings from [OpenGameArt.org](https://opengameart.org/) curated for cross-arrangement leitmotif retrieval and hard-lookalike abstention.
 
 - **9 theme-sharing tracks** across **4 independent leitmotif families** (spanning full orchestra, solo piano, lush synthwave, 16-bit SNES JRPG, electronic RPG, and 8-bit chiptune; featuring tempo changes from `0.79x` to `1.12x` and a `+7` semitone transposition).
 - **3 hard lookalike non-matches** written and/or arranged by the **same composers and orchestral arrangers** in matching instrumentation and mood, with distinct melodies.
@@ -37,6 +39,28 @@ Audio files are stored **outside Git** at `~/Projects/soundtrack-theme-finder-be
 > - Several OpenGameArt submissions are multi-licensed (e.g., `GPL 2.0 / GPL 3.0 / CC-BY-SA 3.0`); the exact license string quoted from each page is recorded in `license_quote` in [`manifest.jsonl`](./manifest.jsonl), and an accepted Creative Commons license (`CC-BY` or `CC-BY-SA`) is elected for each track.
 > - Per Bart Kelsey's attribution instruction on `through-pixelated-clouds-8-bit-airship-remix`, credits include a link to `http://opengameart.org`.
 > - `little_town_orch` notes Garritan Personal Orchestra sample instrumentation (standard commercial sample library permitting royalty-free distribution of rendered audio); `better_world_orch` notes free FL Studio FLEX plugin packs.
+
+
+### Second set: 12 further tracks (hymn, adaptive JRPG, Fall of Arcana, Old Tower Inn families + 2 lookalikes)
+
+Added after the first 12; licence lines were re-read from each source page when the manifest was written. Spans for these are single-reviewed and machine-assisted (creator-disclosed arrangement relationship plus chroma alignment), not score-derived.
+
+| `track_id` | Title | Creator(s) | Group | Role | License | Source page |
+|---|---|---|---|---|---|---|
+| `fb_hymn_town` | Town Indoor Hymn (Frostbite, medieval calm) | tridentkeep | `fam_hymn` | `member` | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [OGA](https://opengameart.org/content/frostbite-medieval-soundtrack) |
+| `gt_hymn_epic` | Hymn Epic (G&T RPG, orchestral battle) | Juhani Junkala | `fam_hymn` | `member` | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [OGA](https://opengameart.org/content/gt-rpg-soundtrack) |
+| `gt_hymn_caves` | Hymn Mysterious Caves (G&T RPG, slow exploration) | Juhani Junkala | `fam_hymn` | `member` | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [OGA](https://opengameart.org/content/gt-rpg-soundtrack) |
+| `hymn_16bit` | Original Hymn (16-Bit Retro Original) | Bobjt | `fam_hymn` | `member` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [OGA](https://opengameart.org/content/original-hymn) |
+| `adaptive_explore` | Adaptive JRPG Demo: Exploration (Part 1) | Juhani Junkala | `fam_adaptive_jrpg` | `member` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [OGA](https://opengameart.org/content/interactive-jrpg-music-in-fmod-studio) |
+| `adaptive_battle` | Adaptive JRPG Demo: Battle (Part 2) | Juhani Junkala | `fam_adaptive_jrpg` | `member` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [OGA](https://opengameart.org/content/interactive-jrpg-music-in-fmod-studio) |
+| `arcana_orig` | The Fall of Arcana (Original Orchestral) | Matthew Pablo | `fam_fall_of_arcana` | `member` | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [OGA](https://opengameart.org/content/the-fall-of-arcana-epic-game-theme-music) |
+| `arcana_nev` | The Fall of Arcana (New Era Synth Version) | Matthew Pablo | `fam_fall_of_arcana` | `member` | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [OGA](https://opengameart.org/content/the-fall-of-arcana-new-era-version) |
+| `old_tower_med` | The Old Tower Inn (Medieval Acoustic) | RandomMind | `fam_old_tower_inn` | `member` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [OGA](https://opengameart.org/content/medieval-the-old-tower-inn) |
+| `old_tower_chip` | The Old Tower Inn (8-Bit Chiptune) | RandomMind | `fam_old_tower_inn` | `member` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [OGA](https://opengameart.org/content/chiptune-medieval-the-old-tower-inn) |
+| `gt_battle_crystal` | Battle - Crystal World (G&T RPG, battle) | Juhani Junkala | `fam_nonmatch_gt_battle_crystal` | `lookalike` | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [OGA](https://opengameart.org/content/gt-rpg-soundtrack) |
+| `gt_sumia_harbor` | Sumia Harbor (G&T RPG, calm town) | Juhani Junkala | `fam_nonmatch_gt_sumia_harbor` | `lookalike` | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [OGA](https://opengameart.org/content/gt-rpg-soundtrack) |
+
+Full attribution strings and hashes: `manifest.jsonl` (`attribution_text`, `sha256`). The WAVs are 22.05 kHz mono conversions of the originals (modified); CC-BY-SA tracks keep their share-alike licence.
 
 ## Theme Families & Expected Pairs (`pairs.jsonl`)
 
