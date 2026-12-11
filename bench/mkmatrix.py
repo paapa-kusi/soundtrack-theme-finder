@@ -6,10 +6,11 @@ import sys, time, json, hashlib
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from bench.data import split_recordings, decode, BENCH_HOME
-from bench import dsp
+from bench import dsp, qmax
 
 OUT = BENCH_HOME / "matrices"
 
+METHOD = 'dsp'
 _F = {}
 def _feat(path):
     if path not in _F:
@@ -17,13 +18,14 @@ def _feat(path):
     return _F[path]
 
 def _row(args):
-    qi, paths, kw = args
+    global METHOD
+    qi, paths, kw, METHOD = args
     t = time.process_time()
     Q = _feat(paths[qi])
     row = np.full(len(paths), -np.inf)
     for j, p in enumerate(paths):
         if j != qi:
-            row[j] = dsp.track_score(Q, _feat(p), **kw)
+            row[j] = (qmax if METHOD == 'qmax' else dsp).track_score(Q, _feat(p), **kw)
     return qi, row, time.process_time() - t
 
 def build(method, split, **kw):
@@ -31,7 +33,7 @@ def build(method, split, **kw):
     paths = [r["path"] for r in recs]
     t0 = time.time()
     with ProcessPoolExecutor(12) as ex:
-        res = list(ex.map(_row, [(i, paths, kw) for i in range(len(paths))]))
+        res = list(ex.map(_row, [(i, paths, kw, method) for i in range(len(paths))]))
     S = np.zeros((len(paths), len(paths)))
     cpu = 0.0
     for qi, row, c in res:
