@@ -69,7 +69,12 @@ def window_metrics(W, songs, n_ex):
 
 
 def main(split):
-    assert split == "val", "the neural lane scores val only; test is run once by the lead at freeze"
+    if split == "test":
+        # frozen configurations only (PROTOCOL.md); matrices are written, metrics are computed later by bench.freeze
+        # using the tau that was set on val. Requires an explicit opt-in so nobody scores test by accident.
+        assert os.environ.get("FREEZE_TEST") == "1", "set FREEZE_TEST=1: test is scored once, with frozen configs"
+    else:
+        assert split == "val"
     recs = split_recordings(split)
     songs, ids = [r["song"] for r in recs], [r["id"] for r in recs]
     sess = ch.session(threads=1)
@@ -109,6 +114,8 @@ def main(split):
                     embed_cpu_s_per_audio_min=(t_cqt + emb_cpu) / mins,
                     search_cpu_s_per_audio_min=search_cpu / mins)
         p = save(name, split, S, meta)
+        if split == "test":
+            results[name] = {"file": f"{p}.npy"}; print(f"{name}: saved {p.name}", flush=True); return
         rep = report(S, songs)
         results[name] = {"report": rep, "embed_cpu_s_per_audio_min": meta["embed_cpu_s_per_audio_min"],
                          "search_cpu_s_per_audio_min": meta["search_cpu_s_per_audio_min"], "file": f"{p}.npy"}
@@ -127,7 +134,7 @@ def main(split):
 
     pairwise("chunk135", lambda a, b: float((E135[a] @ E135[b].T).max()), t_emb["chunk135"], {"chunk_s": 135, "hop_s": 135})
     pairwise("whole", lambda a, b: float(Ewhole[a] @ Ewhole[b]), t_emb["whole"], {})
-    for w in SEG_W:
+    for w in (SEG_W if split == "val" else ()):
         pairwise(f"seg{w}", lambda a, b, w=w: topk_mean(Eseg[w][a] @ Eseg[w][b].T), t_emb[f"seg{w}"],
                  {"win_s": w, "hop_s": w / 2, "topk": TOPK})
     win, hop = int(round(20 * ch.ENC_FPS)), int(round(10 * ch.ENC_FPS))
@@ -136,20 +143,24 @@ def main(split):
              {"win_s": 20, "hop_s": 10, "topk": TOPK})
 
     # ---- window protocol
-    for name, fn, emb in (("win-seg30", lambda q, b: float((Xe[q] @ Eseg[30][b].T).max()), t_emb["win-excerpt"] + t_emb["seg30"]),
-                          ("win-framedtw", lambda q, b: sdtw_sim(Xh[q], Hfull[b]), t_emb["win-excerpt"] + t_emb["whole"])):
+    wins = [("win-framedtw", lambda q, b: sdtw_sim(Xh[q], Hfull[b]), t_emb["win-excerpt"] + t_emb["whole"])]
+    if split == "val":
+        wins.insert(0, ("win-seg30", lambda q, b: float((Xe[q] @ Eseg[30][b].T).max()), t_emb["win-excerpt"] + t_emb["seg30"]))
+    for name, fn, emb in wins:
         t = cpu(); W = np.full((3 * n, n), -np.inf)
         for q in range(3 * n):
             for b in range(n):
                 if b != q // 3:
                     W[q, b] = fn(q, b)
         sc = cpu() - t
-        m = window_metrics(W, songs, 3)
+        m = window_metrics(W, songs, 3) if split == "val" else None
         meta = dict(base_meta, method=f"neural-coverhunter-{name}", kw={"excerpt_s": 30, "at": [0.25, 0.5, 0.75]},
                     rows="recording i excerpt k at row 3*i+k", embed_cpu_s=emb, search_cpu_s=sc,
                     search_cpu_s_per_query=sc / (3 * n), metrics=m)
         p = save(name, split, W, meta)
         results[name] = {"window": m, "search_cpu_s_per_query": sc / (3 * n), "file": f"{p}.npy"}
+        if m is None:
+            print(f"{name}: saved {p.name}", flush=True); continue
         print(f"{name:14s} P@1 {m['P@1']:.3f} MAP {m['MAP']:.3f} tau {m['tau']:.4f} FPR {m['FPR']:.3f} TPR {m['TPR']:.3f} "
               f"| search {sc / (3 * n):.3f} cpu-s/query -> {p.name}", flush=True)
 

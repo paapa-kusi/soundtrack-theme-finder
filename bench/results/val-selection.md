@@ -1,0 +1,13 @@
+# Selections made on val only (frozen before the first test run)
+
+Rule (PROTOCOL.md): per method, the configuration with the highest val MAP.
+
+| method | configs tried on val | chosen | val MAP |
+|---|---|---|---|
+| CENS + subseq-DTW (20 s windows, top-3 mean) | 1 (defaults, no tuning) | defaults | 0.366 |
+| CENS + Qmax local alignment | kappa {0.05, 0.1, 0.15, 0.2, 0.3} x gap {0.25, 0.5, 1.0} (8 runs), OTI top-3 vs all 12 shifts | kappa 0.15, gap 0.5, OTI top-3 shifts | 0.683 |
+| CoverHunter (zero-shot ONNX) | whole-track, 135 s chunks, 20/30/45/60 s segments, frame-DTW | whole-track embedding (0.950); chunk135 (official rule, 0.934) and frame-DTW (passage-capable, 0.921) also reported because the app uses the frame route | 0.950 |
+| Fusion CoverHunter + Qmax (global-z, weight w on Qmax) | w in {0, .1, .2, .3, .5, 1} | none: no weight beat w=0 (MAP 0.950 -> 0.949 at best) | no gain, not run on test |
+
+tau rule: smallest tau with partner-removed FPR <= 5% on val; applied unchanged to test. Window protocol tau from val excerpts.
+Test is scored once for the rows in `bench/freeze.py`; any rerun is appended to `bench/results/test-runs.log` with the reason.
