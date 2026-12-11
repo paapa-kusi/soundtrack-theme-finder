@@ -107,7 +107,7 @@ def cmd_eval(a) -> int:
 def cmd_freeze_frames(a) -> int:
     dst = DATA / "frames"; dst.mkdir(exist_ok=True)
     n = 0
-    for f in CACHE.glob(f"*.{ch.ENCODER_TAG}.frames.npy"):
+    for f in list(CACHE.glob(f"*.{ch.ENCODER_TAG}.frames.npy")) + list(CACHE.glob(f"*.{ch.ENCODER_TAG}.*.bg.json")):
         shutil.copyfile(f, dst / f.name); n += 1
     print(f"copied {n} frame files to {dst}")
     return 0
