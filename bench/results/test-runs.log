@@ -5,3 +5,4 @@
 2026-12-11T18:50:55-05:00 commit c3aadea: first INST-test attempt aborted before any matrix was written (STF_MODEL unset, ONNX not found); no test number was produced or read. Rerun below with STF_MODEL set.
 2026-12-11T18:53:42-05:00 commit c3aadea: INST-test first valid run (model path set): raw ch FPR 0.000 TPR 0.364, chz tau 2.006 FPR 0.514 TPR 0.889 -> FAILED threshold transfer; see PROTOCOL Addendum C
 2026-12-11T18:53:42-05:00 commit c251b61: INST-test second scoring of stored matrices with leave-family-out dev tau (Addendum C); NON-BLIND (first result already seen)
+2026-12-11T18:54:53-05:00 commit 3495b8e: Covers80 test windows, shipped recipe (win-slice + cohort z at 30 s, tau = INST-dev 2.074 from retrieval_config.json; val run was diagnostic only)
