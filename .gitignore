@@ -12,3 +12,5 @@ dist/
 # Audio caches and large generated files are listed by the data lane in data/README.md
 .DS_Store
 .cache/
+# Third-party model files are fetched by scripts/fetch_model.py and never committed
+models/

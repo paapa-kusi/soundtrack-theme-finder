@@ -25,9 +25,16 @@ def load() -> np.ndarray:
     return _COHORT
 
 
-def background(R: np.ndarray, spans=SPANS) -> dict:
-    """{str(L): [mu, sd]} for reference frames R."""
+def ids() -> list[str]:
+    return [str(x) for x in np.load(ROOT / "data" / "cohort" / f"{COHORT_ID}.npz")["ids"]]
+
+
+def background(R: np.ndarray, spans=SPANS, exclude=None) -> dict:
+    """{str(L): [mu, sd]} for reference frames R. `exclude` (bool mask over cohort excerpts) drops cohort excerpts that
+    are true partners of R; only the INST-dev calibration needs it, because the cohort is made of INST-dev recordings."""
     C = load()
+    if exclude is not None:
+        C = C[~np.asarray(exclude)]
     out = {}
     for L in spans:
         n = int(round(L * ch.ENC_FPS)); a = (C.shape[1] - n) // 2

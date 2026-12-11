@@ -19,8 +19,9 @@ from theme_finder.match import passage_match
 
 SPANS = (8, 15, 30)
 
-def _bg(H):
-    return CO.background(H)
+def _bg(a):
+    H, mask = a   # own-family cohort excerpts are true partners in dev only (PROTOCOL.md Addendum C)
+    return CO.background(H, exclude=mask)
 
 def _task(args):
     i, L, Fs, bgs = args
@@ -35,7 +36,7 @@ if __name__ == "__main__":
     rows = inst.split_rows("dev"); fam = [r.get("family") if r.get("role") == "member" else None for r in rows]
     Fs = [inst.feats(r)[1] for r in rows]
     with ProcessPoolExecutor(10) as ex:
-        bgs = list(ex.map(_bg, Fs))
+        bgs = list(ex.map(_bg, [(F, inst._own_family_mask(r, rows)) for F, r in zip(Fs, rows)]))
         res = list(ex.map(_task, [(i, L, Fs, bgs) for L in SPANS for i in range(len(rows))]))
     table = []
     for L in SPANS:
@@ -54,6 +55,6 @@ if __name__ == "__main__":
     cfg = {"engine": "coverhunter-frames+passage-dtw+cohort-z", "encoder_tag": ch.ENCODER_TAG, "cohort": CO.COHORT_ID,
            "tau_by_span": table, "min_query_sec": 8.0, "max_query_sec": 30.0,
            "min_active_fraction": 0.5, "min_variation": 0.01, "ratio_bounds": [0.5, 2.0],
-           "calibration": {"split": "INST-dev (31 recordings, 93 excerpts per span)", "rule": "tau_abs: <=5% of partner-removed INST-dev queries admitted; tau_strong: above all of them (n=93, coarse)",
+           "calibration": {"split": "INST-dev (31 recordings, 93 excerpts per span)", "rule": "tau_abs: <=5% of partner-removed INST-dev queries admitted, own-family cohort excerpts excluded (Addendum C); tau_strong: above all of them (n=93, coarse)",
                            "made": datetime.date.today().isoformat(), "script": "bench/calibrate.py"}}
     Path("data/soundtrack/retrieval_config.json").write_text(json.dumps(cfg, indent=1))

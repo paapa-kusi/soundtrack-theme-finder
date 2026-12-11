@@ -5,18 +5,18 @@
  "tau_by_span": [
   [
    8,
-   2.04,
-   2.92
+   3.381,
+   4.641
   ],
   [
    15,
-   2.006,
-   3.035
+   3.402,
+   4.9
   ],
   [
    30,
-   1.294,
-   2.101
+   2.074,
+   3.133
   ]
  ],
  "min_query_sec": 8.0,
@@ -29,7 +29,7 @@
  ],
  "calibration": {
   "split": "INST-dev (31 recordings, 93 excerpts per span)",
-  "rule": "tau_abs: <=5% of partner-removed INST-dev queries admitted; tau_strong: above all of them (n=93, coarse)",
+  "rule": "tau_abs: <=5% of partner-removed INST-dev queries admitted, own-family cohort excerpts excluded (Addendum C); tau_strong: above all of them (n=93, coarse)",
   "made": "2026-12-11",
   "script": "bench/calibrate.py"
  }
