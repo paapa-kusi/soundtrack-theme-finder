@@ -11,3 +11,11 @@ Rule (PROTOCOL.md): per method, the configuration with the highest val MAP.
 
 tau rule: smallest tau with partner-removed FPR <= 5% on val; applied unchanged to test. Window protocol tau from val excerpts.
 Test is scored once for the rows in `bench/freeze.py`; any rerun is appended to `bench/results/test-runs.log` with the reason.
+
+## Addendum (pinned before any test number was read): shipped window variant
+
+The app slices a selected span out of the *whole-track* encoder frames of the query recording (one model pass per
+recording at index time), instead of re-encoding the excerpt alone. This "win-slice" variant is scored with the shipped
+`theme_finder.match.passage_match` and is the window-protocol headline. tau for it is chosen on val only (same 5% FPR
+rule). The excerpt-alone variant (`win-framedtw`) stays in the report as a secondary row. If win-slice is clearly worse
+on val than win-framedtw we still ship win-slice and say so; no further variants are added after test is read.
