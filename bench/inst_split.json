@@ -1,0 +1,30 @@
+{
+ "seed": 20261212,
+ "dev": [
+  "air_g_string",
+  "arabesque_2",
+  "clair_de_lune",
+  "entertainer",
+  "gnossienne_1",
+  "gymnopedie_3",
+  "hungarian_dance_5",
+  "moonlight_mvt1",
+  "spring_allegro",
+  "william_tell",
+  "wtc1_prelude_c"
+ ],
+ "test": [
+  "blue_danube",
+  "fur_elise",
+  "greensleeves",
+  "gymnopedie_1",
+  "kleine_nacht_1",
+  "maple_leaf_rag",
+  "nocturne_op9_2",
+  "ode_to_joy",
+  "pachelbel_canon",
+  "stars_stripes",
+  "toccata_dm"
+ ],
+ "distractors": "alternate dev/test by sorted track_id"
+}

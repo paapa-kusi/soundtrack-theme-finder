@@ -64,6 +64,37 @@
    "test_file": "qmax-test-b169edbd"
   },
   {
+   "method": "DSP: CQT-chroma + Qmax (NumPy, shipped form)",
+   "report": {
+    "val": {
+     "MAP": 0.6758443793063889,
+     "MR1": 7.2875,
+     "P@1": 0.6,
+     "P@10": 0.825,
+     "n_queries": 80,
+     "tau": 258.00000000000006,
+     "FPR": 0.05,
+     "TPR": 0.45,
+     "n_neg": 80
+    },
+    "tau": 258.00000000000006,
+    "test": {
+     "MAP": 0.6273151578353793,
+     "MR1": 11.5125,
+     "P@1": 0.575,
+     "P@10": 0.6875,
+     "n_queries": 80,
+     "tau": 258.00000000000006,
+     "FPR": 0.0,
+     "TPR": 0.425,
+     "n_neg": 80
+    }
+   },
+   "cpu_s_per_audio_min_val": 8.593505350465314,
+   "val_file": "qmaxcqt-val-658cf666",
+   "test_file": "qmaxcqt-test-1b6cf477"
+  },
+  {
    "method": "CoverHunter ONNX, whole-track embedding",
    "report": {
     "val": {
@@ -205,27 +236,32 @@
    "test_file": "neural-coverhunter-win-framedtw-test-ea466408"
   }
  ],
- "when": "2026-12-11T17:16:39",
- "commit": "ccc9f1f",
+ "when": "2026-12-11T17:34:42",
+ "commit": "a078904",
  "paired_bootstrap_vs_qmax": {
   "DSP: CENS + subseq-DTW": [
    -0.3930472407279431,
    -0.15188549867654788,
    -0.2714411449978443
   ],
+  "DSP: CQT-chroma + Qmax (NumPy, shipped form)": [
+   -0.04204271443670871,
+   0.12930188537483803,
+   0.039666423861745126
+  ],
   "CoverHunter ONNX, whole-track embedding": [
-   0.2279913404624239,
-   0.5000422452142778,
+   0.22578967678753498,
+   0.49999974815502984,
    0.36105959935969933
   ],
   "CoverHunter ONNX, 135 s chunks (official rule)": [
-   0.21861510699432996,
-   0.48115013425794106,
+   0.21908139915012245,
+   0.48314669370078533,
    0.3483582104708104
   ],
   "CoverHunter ONNX, frame-DTW (passage-capable)": [
-   0.22584094012916853,
-   0.49581257019858155,
+   0.22280690355453345,
+   0.4928785451506274,
    0.35647979709981215
   ]
  }

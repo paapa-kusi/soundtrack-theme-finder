@@ -16,8 +16,7 @@
  ],
  "moonlight_mvt1": [
   "moon1_paquet_piano",
-  "moon1_pitman_musopen",
-  "moon1_jfarjona_piano"
+  "moon1_pitman_musopen"
  ],
  "ode_to_joy": [
   "ode_airforce_rockies",
@@ -38,8 +37,7 @@
  "fur_elise": [
   "elise_bautista_piano",
   "elise_han_piano",
-  "elise_zhang_piano",
-  "elise_gao_piano"
+  "elise_zhang_piano"
  ],
  "toccata_dm": [
   "toccata_schenk_organ",
@@ -90,7 +88,6 @@
  ],
  "william_tell": [
   "tell_marine_band",
-  "tell_sodero_1914",
   "tell_edison_orchestra"
  ],
  "maple_leaf_rag": [

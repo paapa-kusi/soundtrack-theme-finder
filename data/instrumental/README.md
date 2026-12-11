@@ -167,3 +167,6 @@ Attribution strings are per row in `manifest.jsonl` (`attribution_text`). CC-BY-
 | `dist_hungarian_dance_4_strings` | Hungarian Dance No. 4 - Strolling Strings - United States Air Force Ba | USAF Band, Strolling Strings | `distractor` | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Hungarian_Dance_No._4_-_Strolling_Strings_-_United_States_Air_Force_Band.mp3) |
 | `dist_gymnopedie_2_laucke` | Satie Gymnopedie No 2 performed by Michael Laucke | Michael Laucke | `distractor` | CC-BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Satie_Gymnopedie_No_2_performed_by_Michael_Laucke.flac) |
 | `dist_latsos_hd17` | The LATSOS play Hungarian Dance N. 17 in F sharp minor | The Latsos Piano Duo | `distractor` | CC-BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:The_LATSOS_play_Hungarian_Dance_N._17_in_F_sharp_minor.ogg) |
+
+## Pruned before any scoring (lead, 2026-12-11)
+Removed `elise_gao_piano` and `moon1_jfarjona_piano` (described only as self-made; may not be live performances) and `tell_sodero_1914` (second half of the overture only; its 240 s window barely overlaps the other member). Decided from the curator's notes, before any audio from this set was scored. Remaining doubts (William Tell and Blue Danube window overlap, Ode to Joy as a theme, shared performers) are kept as they are and listed above.
