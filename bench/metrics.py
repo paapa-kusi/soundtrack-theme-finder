@@ -54,3 +54,20 @@ def report(S_val, songs_val, S_test=None, songs_test=None, target_fpr=0.05):
         r["test"] = ranking_metrics(S_test, songs_test)[0]
         r["test"].update(operating_point(S_test, songs_test, tau))
     return r
+
+
+def window_metrics(W, songs, n_ex):
+    """P@1, FPR, TPR for excerpt queries; tau from the partner-removed top-1 scores of these queries."""
+    p = partner_index(songs)
+    q_track = np.repeat(np.arange(len(songs)), n_ex)
+    M = W.astype(np.float64).copy()
+    M[np.arange(len(M)), q_track] = -np.inf
+    part = p[q_track]
+    pos, hit = M.max(1), M.argmax(1) == part
+    Mn = M.copy(); Mn[np.arange(len(M)), part] = -np.inf
+    neg = Mn.max(1)
+    ranks = 1 + (M > M[np.arange(len(M)), part][:, None]).sum(1)
+    tau = pick_tau(neg)
+    return {"P@1": float(hit.mean()), "MAP": float(np.mean(1 / ranks)), "MR1": float(ranks.mean()),
+            "tau": tau, "FPR": float(np.mean(neg >= tau)), "TPR": float(np.mean((pos >= tau) & hit)),
+            "n_queries": int(len(M))}
