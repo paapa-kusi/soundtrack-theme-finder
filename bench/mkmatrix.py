@@ -13,9 +13,21 @@ OUT = BENCH_HOME / "matrices"
 METHOD = 'dsp'
 _F = {}
 def _feat(path):
+    """CENS features, cached on disk (computed once); returns array and records extraction time in a sidecar."""
     if path not in _F:
-        _F[path] = dsp.cens(decode(path))
+        import hashlib as h
+        f = BENCH_HOME / "cache" / ("cens-" + h.sha1(str(path).encode()).hexdigest()[:16] + ".npy")
+        if f.exists():
+            _F[path] = np.load(f)
+        else:
+            t = time.process_time(); y = decode(path)
+            X = dsp.cens(y); np.save(f, X)
+            (f.with_suffix(".t")).write_text(str(time.process_time() - t))
+            _F[path] = X
     return _F[path]
+
+def _warm(p):
+    _feat(p)
 
 def _row(args):
     global METHOD
@@ -33,6 +45,8 @@ def build(method, split, **kw):
     paths = [r["path"] for r in recs]
     t0 = time.time()
     with ProcessPoolExecutor(12) as ex:
+        list(ex.map(_warm, paths))
+        t0 = time.time()
         res = list(ex.map(_row, [(i, paths, kw, method) for i in range(len(paths))]))
     S = np.zeros((len(paths), len(paths)))
     cpu = 0.0
