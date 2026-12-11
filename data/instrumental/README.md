@@ -87,7 +87,7 @@ The 240 s cap is a recorded transformation (each manifest row says whether it cu
 - Rights uncertain: Musopen PD-CH files (public domain in Switzerland only), Wiki Naxos sample files, Reiner/Chicago SO RCA 1958 overture (IMSLP CC claim on a commercial recording), Fulda Symphonic Orchestra Brahms (EEF OAL-1 licence), the Myuu piano Hall of the Mountain King (already excluded in round 1), Giazotto Albinoni Adagio (composition may still be protected).
 - Recording-rights unclear on the page, dropped after download: `toccata_moira_organ` (modern personal recording tagged only with a composer life+70 tag), `ode_1923_78rpm` (YouTube-sourced transfer), `hd5_nikisch_welte` (modern recording of a roll, generic tag), `maple_gulbransen_pianola` (YouTube-sourced pianola recording with only a PDM tag).
 - Dropped for size/throttling, not rights: seven long WAV piano files by one performer (eldüendesüarez) and the Frank Levy Chopin FLAC (60 MB); Wikimedia upload servers returned HTTP 429 after ~150 MB bursts.
-- Two reasons a family has fewer than 2 here: `arabesque_1` and `toccata` extras fell below two members, so Premiere Arabesque became a distractor.
+- `arabesque_1` (Premiere Arabesque) fell to a single member once the large WAV files were dropped, so its remaining recording is kept as a distractor.
 
 
 ## Credits and licences
