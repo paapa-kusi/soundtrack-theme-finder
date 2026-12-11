@@ -82,4 +82,4 @@ The earlier seven-track synthetic library walkthrough, its acceptance runner and
 
 ## Who did what
 
-Code and docs were written by crew agents through T3 following Paapa's brief (`docs/brief.md`); the ledger (`ops/board.py show`) records tasks, artifacts and the run log. The recordings belong to their credited performers and arrangers.
+The recordings belong to their credited performers and arrangers.
