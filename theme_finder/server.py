@@ -23,7 +23,8 @@ from pathlib import Path
 from . import features as F
 from .index import Index, TrackRecord
 from .search import CONFIG_PATH, SearchRequest, load_config, search
-from .synth import SR, read_wav
+from . import coverhunter as ch
+from .audio import SR, read_wav, to_16k
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -101,8 +102,12 @@ def compare_private(file_a: bytes, file_b: bytes, start_sec: float, end_sec: flo
         recs, info = {}, {}
         for tid, x, name in (("a", xa, names[0]), ("b", xb, names[1])):
             feats, peaks = F.features(x), F.peaks(x)
+            sess = idx._session()
+            frames = ch.encode(sess, to_16k(x)) if sess is not None else None
             meta = {"track_id": tid, "title": name, "duration_sec": round(len(x) / SR, 3), "attribution_text": ""}
-            recs[tid] = TrackRecord(meta=meta, status="indexed", feats=feats, peaks=peaks, dup_group=tid, prep="indexed", playable=True)
+            st = "indexed" if frames is not None else "needs_model"
+            recs[tid] = TrackRecord(meta=meta, status=st, feats=feats, frames=frames, peaks=peaks, dup_group=tid, prep=st, playable=True,
+                                    reason="" if frames is not None else "the matching model is not installed (run scripts/fetch_model.py once)")
             info[tid] = {"name": name, "duration_sec": meta["duration_sec"], "peaks": peaks}
         idx.tracks, idx.state, idx.phase = recs, "ready", "ready"
         res = search(idx, SearchRequest(track_id="a", start_sec=start_sec, end_sec=end_sec, max_results=1), config, fault=fault)
@@ -239,7 +244,7 @@ def make_handler(index: Index, config: dict, fault: str | None, web: Path = WEB)
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Serve the Soundtrack Theme Finder demo on loopback.")
     ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--data-dir", default=str(ROOT / "data" / "dev"))
+    ap.add_argument("--data-dir", default=str(ROOT / "data" / "soundtrack"))
     ap.add_argument("--manifest", default=None, help="defaults to <data-dir>/manifest.jsonl")
     ap.add_argument("--cache-dir", default=str(ROOT / ".cache" / "index"))
     ap.add_argument("--config", default=str(CONFIG_PATH))
