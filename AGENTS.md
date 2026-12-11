@@ -6,13 +6,13 @@ A listening app that finds where a short musical theme comes back in a different
 
 Follow the current task brief. The December 9 build brief and crew handoff describe the first milestone.
 
-## Hard boundaries (fail closed)
-- Local, reversible work only. Do NOT push, add remotes, create remote branches or PRs, merge into main, delete others' work, publish, upload, contact anyone, change accounts, deploy, spend money, or start metered compute. Paapa approves each of those item by item. If you need one, the orchestrator batches it into one request that names the exact action, destination, exposure, and cost limit. Meanwhile, keep doing independent work.
-- No paid or metered API routes. Use only the T3 provider routes listed in `ops/limits.json`. Do not read, print, or use API keys or tokens from the shell environment (for example `GEMINI_API_KEY`), `.env` files, or keychains.
-- Do not touch other repositories, `~/.t3` settings, `~/.codex`, `~/.claude`, `~/.gemini`, or T3 permission modes. Do not install whole skill bundles or run third-party setup scripts.
-- Music rights fail closed. Use original or explicitly permission-cleared audio only. No streaming rips, game-soundtrack rips, unclear sample packs, or private uploads. Unknown rights mean the asset is excluded.
-- The frozen evaluation set lives outside this repo. Only the dataset/evaluation lane and the scorer know where. Builders use development data only and must not look for it.
-- Never send recordings to outside providers. Never put an LLM in the audio search path.
+## Hard boundaries
+
+- Work on the local branch. Paapa approves any merge to main, public deployment, public GitHub creation or push, paid action, or missing external credential.
+- Spend $0 beyond existing subscriptions. For the December 11 round, existing Colab usage is capped at 25 units per session and 250 units total. Never top up.
+- Never read credentials directly from elsewhere on the machine, print secrets, or commit them. Use official authenticated tools.
+- Use real audio. Verify rights for the intended benchmark or gallery use and exclude uncertain gallery assets. Never send user audio or private evaluation material to a remote service.
+- Keep the historical frozen evaluation set outside this round. Use the new benchmark's own pinned split and calibration rules.
 
 ## Working on the branch
 
