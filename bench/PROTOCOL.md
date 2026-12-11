@@ -17,3 +17,13 @@ Methods (all scored on the same test split):
 3. Hybrid: score fusion, weights fit on val only, evaluated only if val shows gain.
 
 Selection rule: each method's hyper-parameters are chosen by highest val MAP (ties: lower CPU cost). The test split is run once per frozen configuration; every test run is logged in `bench/results/test-runs.log` with commit SHA. A test rerun after a bug fix is logged with its reason; no configuration may change after a test result has been seen.
+
+## Addendum A (written before any instrumental-set audio was scored): the shipping domain
+
+Finding that motivates this addendum (Covers80 val + a 12-track gallery, both dev data): the zero-shot neural model wins on pop covers (val MAP 0.95 vs 0.68) but on our instrumental game-music gallery its embeddings of different pieces are nearly all >0.7 similar, and its passage matcher admitted lookalike false matches scoring higher than true matches; chroma Qmax kept the right family top-1 in 6/6 gallery queries. The product is for instrumental game/film-style music, so Covers80 alone cannot choose its engine.
+
+Second set ("INST"): >= 40 recordings in >= 18 families of the same work by different performers/arrangers (data/instrumental, built by a separate curation lane), plus distractors. Split by family into dev and test (seed 20261212), written to `bench/inst_split.json` before any scoring.
+- The recipes under test are the frozen ones: CENS+Qmax (kappa .15, gap .5, OTI top-3), CENS+subseq-DTW, CoverHunter whole-track and frame-slice passage matching. They are not re-tuned on INST.
+- Fusion (z-score each engine against its own INST-dev partner-removed distribution at the same query length, mean) has one weight, chosen on INST-dev only.
+- **Shipping rule:** the engine with the highest INST-dev window-protocol MAP ships; its tau comes from INST-dev partner-removed queries (5% FPR). INST-test is scored once for all candidates. Covers80 test numbers are reported for every method but do not choose the shipped engine.
+- Labels are family-level (same work); passage spans are not annotated for INST, so INST measures track retrieval and abstention, not timestamp accuracy. Timestamp accuracy is measured only on the gallery pairs that have MIDI/score-derived spans.
