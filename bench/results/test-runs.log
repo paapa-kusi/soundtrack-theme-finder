@@ -1,2 +1,3 @@
 2026-12-11T15:51:24-05:00 commit a883abe: first test run of all frozen configs (dsp, qmax, coverhunter whole/chunk135/framedtw + windows)
 2026-12-11T17:16:51-05:00 commit ccc9f1f: win-slice (shipped passage matcher) on test, declared in val-selection.md addendum before any test number was read
+2026-12-11T17:27:55-05:00 commit e091bd1: qmaxcqt (NumPy CQT-chroma Qmax) on test, pinned in val-selection.md Addendum 2

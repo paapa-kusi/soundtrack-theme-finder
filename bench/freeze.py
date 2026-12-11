@@ -14,6 +14,7 @@ MAT = BENCH_HOME / "matrices"
 FULL = {  # name -> (file prefix, kw match)
     "DSP: CENS + subseq-DTW": ("dsp", {}),
     "DSP: CENS + Qmax (k=.15, gap=.5, OTI top-3)": ("qmax", {"kappa": 0.15, "gap": 0.5, "n_shifts": 3}),
+    "DSP: CQT-chroma + Qmax (NumPy, shipped form)": ("qmaxcqt", {"kappa": 0.15, "gap": 0.5, "n_shifts": 3}),
     "CoverHunter ONNX, whole-track embedding": ("neural-coverhunter-whole", {}),
     "CoverHunter ONNX, 135 s chunks (official rule)": ("neural-coverhunter-chunk135", {}),
     "CoverHunter ONNX, frame-DTW (passage-capable)": ("neural-coverhunter-framedtw", {}),

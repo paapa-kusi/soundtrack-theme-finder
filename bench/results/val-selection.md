@@ -19,3 +19,6 @@ recording at index time), instead of re-encoding the excerpt alone. This "win-sl
 `theme_finder.match.passage_match` and is the window-protocol headline. tau for it is chosen on val only (same 5% FPR
 rule). The excerpt-alone variant (`win-framedtw`) stays in the report as a secondary row. If win-slice is clearly worse
 on val than win-framedtw we still ship win-slice and say so; no further variants are added after test is read.
+
+## Addendum 2 (pinned before its test run)
+`qmaxcqt`: the same Qmax recipe (kappa 0.15, gap 0.5, OTI top-3, no new tuning) on chroma folded from the encoder's own CQT, implemented in NumPy (`theme_finder/chroma.py`) so the shipped app needs neither librosa nor numba. Val: MAP 0.676, P@1 0.600, MR1 7.29 (librosa-CENS version: 0.683 / 0.650 / 11.5). It is scored once on test.
