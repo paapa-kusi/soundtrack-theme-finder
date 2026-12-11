@@ -15,6 +15,7 @@ near-identical whole-track features), never from family or match labels.
 """
 from __future__ import annotations
 
+import json
 import threading
 import time
 from dataclasses import dataclass, field
@@ -25,6 +26,7 @@ import numpy as np
 from . import features as F
 from .provenance import check_entry, load_manifest
 from . import coverhunter as ch
+from . import cohort as CO
 from .audio import SR, read_wav, to_16k
 
 NEAR_DUP_COS = 0.9
@@ -37,6 +39,7 @@ class TrackRecord:
     status: str = "pending"
     reason: str = ""
     feats: dict | None = None
+    bg: dict | None = None             # cohort background per span length {str(L): [mu, sd]}
     frames: np.ndarray | None = None   # encoder frames (T, 128) at ch.ENC_FPS; None until the model has seen the audio
     peaks: list = field(default_factory=list)
     dup_group: str = ""
@@ -89,6 +92,8 @@ class Index:
             try:
                 feats, peaks, frames = self._load_or_compute(rec.meta)
                 new.feats, new.peaks, new.frames = feats, peaks, frames
+                if frames is not None:
+                    new.bg = self._background(rec.meta, frames)
                 if frames is None:
                     new.status = new.prep = "needs_model"
                     new.reason = "the matching model is not installed (run scripts/fetch_model.py once)"
@@ -137,6 +142,17 @@ class Index:
             tmp = self.cache_dir / (key + ".tmp.npy")
             np.save(tmp, H.astype(np.float16)); tmp.replace(self.cache_dir / key)
         return H
+
+    def _background(self, meta: dict, frames: np.ndarray) -> dict:
+        key = f"{meta['content_sha256']}.{ch.ENCODER_TAG}.{CO.COHORT_ID}.bg.json"
+        for d in (self.frames_dir, self.cache_dir):
+            if d and (Path(d) / key).exists():
+                return json.loads((Path(d) / key).read_text())
+        bg = CO.background(frames)
+        if self.cache_dir:
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+            (self.cache_dir / key).write_text(json.dumps(bg))
+        return bg
 
     def _load_or_compute(self, meta: dict):
         key = f"{meta['content_sha256']}.{F.FEATURE_VERSION}.sr{SR}.hop{F.HOP}.npz"

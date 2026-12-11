@@ -105,8 +105,10 @@ def compare_private(file_a: bytes, file_b: bytes, start_sec: float, end_sec: flo
             sess = idx._session()
             frames = ch.encode(sess, to_16k(x)) if sess is not None else None
             meta = {"track_id": tid, "title": name, "duration_sec": round(len(x) / SR, 3), "attribution_text": ""}
+            from . import cohort as CO
             st = "indexed" if frames is not None else "needs_model"
-            recs[tid] = TrackRecord(meta=meta, status=st, feats=feats, frames=frames, peaks=peaks, dup_group=tid, prep=st, playable=True,
+            bg = CO.background(frames, spans=(8, 15, 30)) if (frames is not None and tid == "b") else None
+            recs[tid] = TrackRecord(meta=meta, status=st, feats=feats, frames=frames, bg=bg, peaks=peaks, dup_group=tid, prep=st, playable=True,
                                     reason="" if frames is not None else "the matching model is not installed (run scripts/fetch_model.py once)")
             info[tid] = {"name": name, "duration_sec": meta["duration_sec"], "peaks": peaks}
         idx.tracks, idx.state, idx.phase = recs, "ready", "ready"

@@ -113,12 +113,20 @@ def metrics(W, fam, tau=None):
 def zfit(W, fam):
     _, neg = metrics(W, fam); return float(np.mean(neg)), float(np.std(neg))
 
+def chz(name, W):
+    """Shipped recipe (PROTOCOL.md Addendum B): frame-slice score z-normalised by each reference's cohort background at 15 s."""
+    from theme_finder import cohort as CO
+    rows = split_rows(name)
+    bg = [CO.background(feats(r)[1], spans=(15,)) for r in rows]
+    return np.array([[CO.normalise(W[i, j], bg[j], EXC_S) if np.isfinite(W[i, j]) else -np.inf for j in range(W.shape[1])] for i in range(W.shape[0])])
+
 def report():
     out = {}
     for name in ("dev", "test"):
         if not (OUT / f"inst-qmax-{name}.npy").exists(): continue
         meta = json.loads((OUT / f"inst-{name}.json").read_text()); fam = meta["fam"]
         out[name] = {e: np.load(OUT / f"inst-{e}-{name}.npy") for e in ENG} | {"fam": fam}
+        out[name]["chz"] = chz(name, out[name]["ch"])
     fam = out["dev"]["fam"]
     zs = {e: zfit(out["dev"][e], fam) for e in ENG}
     def fused(W, w):  # w weights the shipped-form chroma engine (qmaxcqt)
@@ -128,11 +136,11 @@ def report():
     for w in (0, .25, .5, .75, 1.0):
         m, _ = metrics(fused(out["dev"], w), fam); res["dev"][f"fusion w_qmax={w}"] = m
         if m["MAP"] > best[0]: best = (m["MAP"], w)
-    for e in ENG: res["dev"][e], _ = metrics(out["dev"][e], fam)
+    for e in ENG + ("chz",): res["dev"][e], _ = metrics(out["dev"][e], fam)
     res["chosen_w_qmax"] = best[1]
     if "test" in out:
         ft = out["test"]["fam"]; res["test"] = {}
-        for label, Wt, Wd in [(e, out["test"][e], out["dev"][e]) for e in ENG] + \
+        for label, Wt, Wd in [(e, out["test"][e], out["dev"][e]) for e in ENG + ("chz",)] + \
                              [(f"fusion w_qmaxcqt={best[1]}", fused(out["test"], best[1]), fused(out["dev"], best[1]))]:
             tau = metrics(Wd, fam)[0]["tau"]; res["test"][label], _ = metrics(Wt, ft, tau)
     Path(__file__).with_name("results").joinpath("inst-results.json").write_text(json.dumps(res, indent=1))

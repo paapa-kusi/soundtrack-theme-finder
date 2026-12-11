@@ -1,21 +1,22 @@
 {
- "engine": "coverhunter-frames+passage-dtw",
+ "engine": "coverhunter-frames+passage-dtw+cohort-z",
  "encoder_tag": "coverhunter-8ab82d0-g40",
+ "cohort": "cohort-inst-dev-v1",
  "tau_by_span": [
   [
    8,
-   0.6814,
-   0.7397
+   2.04,
+   2.92
   ],
   [
    15,
-   0.6534,
-   0.716
+   2.006,
+   3.035
   ],
   [
    30,
-   0.5997,
-   0.7006
+   1.294,
+   2.101
   ]
  ],
  "min_query_sec": 8.0,
@@ -27,9 +28,8 @@
   2.0
  ],
  "calibration": {
-  "split": "val (Covers80, 40 songs / 80 recordings)",
-  "rule": "tau_abs: <=5% of partner-removed val queries admitted; tau_strong: above all of them",
-  "queries_per_span": 240,
+  "split": "INST-dev (31 recordings, 93 excerpts per span)",
+  "rule": "tau_abs: <=5% of partner-removed INST-dev queries admitted; tau_strong: above all of them (n=93, coarse)",
   "made": "2026-12-11",
   "script": "bench/calibrate.py"
  }

@@ -74,7 +74,8 @@ def cmd_eval(a) -> int:
         r = search(idx, SearchRequest(p["query_track_id"], p["query_start_s"], p["query_end_s"]), cfg)
         m = r["matches"][0] if r["matches"] else None
         rows.append({"kind": "positive", "id": p["pair_id"], "evidence": p["evidence_strength"], "hit": hit_span(m, p),
-                     "track_hit": bool(m and m["track_id"] == p["target_track_id"]), "ms": round((time.perf_counter() - t) * 1000), **_brief(r)})
+                     "track_hit": bool(m and m["track_id"] == p["target_track_id"]),
+                     "family_hit": bool(m and man[m["track_id"]]["group"] == p["group"]), "ms": round((time.perf_counter() - t) * 1000), **_brief(r)})
         # 2) same query with every same-family track removed: must abstain
         fam = [k for k, v in man.items() if v["group"] == man[p["query_track_id"]]["group"] and k != p["query_track_id"]]
         r2 = search(idx, SearchRequest(p["query_track_id"], p["query_start_s"], p["query_end_s"], remove_track_ids=fam), cfg)
@@ -92,7 +93,7 @@ def cmd_eval(a) -> int:
     pos = [r for r in rows if r["kind"] == "positive"]
     neg = [r for r in rows if r["kind"] != "positive"]
     summary = {"config_hash": config_hash(cfg), "index_version": idx.version, "host": platform.processor() or platform.machine(),
-               "positives": len(pos), "track_hits": sum(r["track_hit"] for r in pos), "span_hits": sum(r["hit"] for r in pos),
+               "positives": len(pos), "family_hits": sum(r["family_hit"] for r in pos), "track_hits": sum(r["track_hit"] for r in pos), "span_hits": sum(r["hit"] for r in pos),
                "negatives": len(neg), "false_accepts": sum(r["false_accept"] for r in neg),
                "median_search_ms": sorted(r["ms"] for r in pos)[len(pos) // 2]}
     (out / "summary.json").write_text(json.dumps(summary, indent=1))

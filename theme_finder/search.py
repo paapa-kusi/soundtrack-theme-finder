@@ -18,6 +18,7 @@ import numpy as np
 
 from . import coverhunter as ch
 from . import features as F
+from . import cohort as CO
 from .index import Index
 from .match import passage_match
 
@@ -176,6 +177,7 @@ def _search(index: Index, req: SearchRequest, config: dict) -> dict:
     hop = 1.0 / ch.ENC_FPS
     for r in eligible:
         pm = passage_match(Q, r.frames)
+        z = CO.normalise(pm.score, r.bg, span)
         t0, t1 = pm.start * hop, (pm.end + 1) * hop
         shift, shift_margin = key_shift(q.feats, r.feats, [(n0 + a, b) for a, b in pm.path], hop)
         qlen, tlen = e - s, max(t1 - t0, 1e-6)
@@ -183,7 +185,7 @@ def _search(index: Index, req: SearchRequest, config: dict) -> dict:
         path = [[round((n0 + a) * hop, 2), round(b * hop, 2)] for a, b in pm.path[::step]]
         cands.append({"track_id": r.meta["track_id"], "title": r.meta["title"],
                       "start_sec": round(t0, 2), "end_sec": round(t1, 2),
-                      "similarity": round(pm.score, 4),
+                      "similarity": round(z, 3), "raw_similarity": round(pm.score, 4),
                       "transposition_semitones": shift, "key_shift_semitones": _fmt_shift(shift),
                       "key_shift_margin": round(shift_margin, 4),
                       "tempo_ratio": round(qlen / tlen, 3), "alignment_ratio": round(tlen / qlen, 3),
