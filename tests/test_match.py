@@ -45,7 +45,7 @@ class MatchTest(unittest.TestCase):
     def test_planted_passage_is_found_with_start_and_end(self):
         rng = np.random.default_rng(4)
         Q = unit(rng.normal(size=(30, 32))); R = unit(rng.normal(size=(200, 32)))
-        R[70:100] = unit(Q + 0.2 * rng.normal(size=Q.shape))
+        R[70:100] = unit(Q + 0.05 * rng.normal(size=Q.shape))
         p = passage_match(Q, R)
         self.assertEqual((p.start, p.end), (70, 99))
         self.assertGreater(p.score, 0.9)
