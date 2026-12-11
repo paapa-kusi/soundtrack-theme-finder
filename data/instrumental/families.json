@@ -57,6 +57,7 @@
   "sousa_latsos_piano4h"
  ],
  "spring_allegro": [
+  "spring_harrison_wsu",
   "spring_modena_musopen",
   "spring_debra_accordions"
  ],
@@ -67,5 +68,41 @@
  "gnossienne_1": [
   "gnoss1_lapianista",
   "gnoss1_patterson"
+ ],
+ "arabesque_2": [
+  "arab2_prati_piano",
+  "arab2_han_piano"
+ ],
+ "nocturne_op9_2": [
+  "noct92_membeth_piano",
+  "noct92_prati_piano",
+  "noct92_elman_violin"
+ ],
+ "blue_danube": [
+  "danube_marine_band",
+  "danube_europeanarchive",
+  "danube_polyphon_musicbox",
+  "danube_han_piano"
+ ],
+ "hungarian_dance_5": [
+  "hd5_han_piano",
+  "hd5_duo_piano4h"
+ ],
+ "william_tell": [
+  "tell_marine_band",
+  "tell_sodero_1914",
+  "tell_edison_orchestra"
+ ],
+ "maple_leaf_rag": [
+  "maple_marine_1906",
+  "maple_strolling_strings"
+ ],
+ "gymnopedie_3": [
+  "gym3_laucke_guitar",
+  "gym3_vitores_sax_strings"
+ ],
+ "entertainer": [
+  "entertainer_roll_1902",
+  "entertainer_ie_casio"
  ]
 }
