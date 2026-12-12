@@ -76,7 +76,7 @@ With the first, leaky calibration (tau 2.0) the same gallery had 29 of 40 false 
 - The neural engine was trained on pop covers (SHS100K). On synth, chiptune and orchestral renderings of the same theme it is much weaker than on Covers80, and its embeddings of unrelated game tracks are often 0.7 to 0.99 similar. Lookalike hubs such as `broken_kingdom_piano` still pull matches from `better_world_orig` in some queries.
 - Operating points are loose: measured false-positive rates at the shipped thresholds were 11.7% (INST-test), 12.5% (Covers80 test windows) and 12.5% (gallery negatives) against a 5% design target. Treat "Possible" matches as leads, not answers, and use A/B to judge by ear.
 - Thresholds come from small calibration sets (INST-dev: 93 negative excerpts per span).
-- Machine load inflated early CPU timings. Embedding cost is dominated by the NumPy constant-Q front end (about 2 CPU-seconds per audio minute); a quiet-machine timing is still to be taken.
+- Cost on a quiet i9-9880H (load about 4, one thread): encoding takes about 0.9 CPU-seconds per audio minute (60 s synthetic-noise clip, `theme_finder.coverhunter.encode`); one 15 s passage search against a 4 minute reference takes about 0.01 CPU-seconds. Earlier Covers80 timings of 2.1 to 3.0 s per minute were taken under heavy machine load.
 
 ## Licensing and rights
 
