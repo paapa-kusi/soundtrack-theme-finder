@@ -1,0 +1,224 @@
+[
+ {
+  "status": "matched",
+  "message": "Found where this phrase comes back.",
+  "index_version": "coverhunter-8ab82d0-g40/pc2stream-v2/sr22050",
+  "config_hash": "ec0cd0367b748d03",
+  "thresholds": {
+   "tau_abs": 1.9395,
+   "tau_strong": 2.9478
+  },
+  "searched": 1,
+  "pending": [],
+  "excluded": [
+   {
+    "track_id": "a",
+    "why": "query recording"
+   }
+  ],
+  "unavailable": [],
+  "matches": [
+   {
+    "track_id": "b",
+    "title": "little_town_orch.wav",
+    "start_sec": 3.84,
+    "end_sec": 19.2,
+    "similarity": 5.67,
+    "raw_similarity": 0.7541,
+    "transposition_semitones": 0,
+    "key_shift_semitones": 0,
+    "key_shift_margin": 0.4115,
+    "tempo_ratio": 1.068,
+    "alignment_ratio": 0.937,
+    "attribution": "",
+    "dup_group": "b",
+    "rank": 1,
+    "gate_failures": [],
+    "admitted": true,
+    "strength": "strong",
+    "duplicates": []
+   }
+  ],
+  "candidates": [
+   {
+    "track_id": "b",
+    "title": "little_town_orch.wav",
+    "start_sec": 3.84,
+    "end_sec": 19.2,
+    "similarity": 5.67,
+    "raw_similarity": 0.7541,
+    "transposition_semitones": 0,
+    "key_shift_semitones": 0,
+    "key_shift_margin": 0.4115,
+    "tempo_ratio": 1.068,
+    "alignment_ratio": 0.937,
+    "attribution": "",
+    "dup_group": "b",
+    "rank": 1,
+    "gate_failures": [],
+    "admitted": true,
+    "strength": "strong"
+   }
+  ],
+  "error_id": null,
+  "progress": null,
+  "reason": "",
+  "query_info": {
+   "active_fraction": 1,
+   "variation": 0.0778
+  },
+  "catalog": 2,
+  "elapsed_ms": 9.91,
+  "private": true,
+  "a": {
+   "name": "little_town_snes.wav",
+   "duration_sec": 164.326
+  },
+  "b": {
+   "name": "little_town_orch.wav",
+   "duration_sec": 192.792
+  }
+ },
+ {
+  "status": "matched",
+  "message": "Found where this phrase comes back.",
+  "index_version": "coverhunter-8ab82d0-g40/pc2stream-v2/sr22050",
+  "config_hash": "ec0cd0367b748d03",
+  "thresholds": {
+   "tau_abs": 1.9395,
+   "tau_strong": 2.9478
+  },
+  "searched": 1,
+  "pending": [],
+  "excluded": [
+   {
+    "track_id": "a",
+    "why": "query recording"
+   }
+  ],
+  "unavailable": [],
+  "matches": [
+   {
+    "track_id": "b",
+    "title": "little_town_orch.mp3",
+    "start_sec": 98.4,
+    "end_sec": 113.28,
+    "similarity": 5.732,
+    "raw_similarity": 0.7641,
+    "transposition_semitones": 0,
+    "key_shift_semitones": 0,
+    "key_shift_margin": 0.3749,
+    "tempo_ratio": 1.102,
+    "alignment_ratio": 0.907,
+    "attribution": "",
+    "dup_group": "b",
+    "rank": 1,
+    "gate_failures": [],
+    "admitted": true,
+    "strength": "strong",
+    "duplicates": []
+   }
+  ],
+  "candidates": [
+   {
+    "track_id": "b",
+    "title": "little_town_orch.mp3",
+    "start_sec": 98.4,
+    "end_sec": 113.28,
+    "similarity": 5.732,
+    "raw_similarity": 0.7641,
+    "transposition_semitones": 0,
+    "key_shift_semitones": 0,
+    "key_shift_margin": 0.3749,
+    "tempo_ratio": 1.102,
+    "alignment_ratio": 0.907,
+    "attribution": "",
+    "dup_group": "b",
+    "rank": 1,
+    "gate_failures": [],
+    "admitted": true,
+    "strength": "strong"
+   }
+  ],
+  "error_id": null,
+  "progress": null,
+  "reason": "",
+  "query_info": {
+   "active_fraction": 1,
+   "variation": 0.0765
+  },
+  "catalog": 2,
+  "elapsed_ms": 10.92,
+  "private": true,
+  "a": {
+   "name": "little_town_snes.mp3",
+   "duration_sec": 164.326
+  },
+  "b": {
+   "name": "little_town_orch.mp3",
+   "duration_sec": 192.792
+  }
+ },
+ {
+  "status": "no_reliable_match",
+  "message": "No reliable match in the searched tracks. Try widening the phrase or choosing another one.",
+  "index_version": "coverhunter-8ab82d0-g40/pc2stream-v2/sr22050",
+  "config_hash": "ec0cd0367b748d03",
+  "thresholds": {
+   "tau_abs": 2.0206,
+   "tau_strong": 2.9857
+  },
+  "searched": 1,
+  "pending": [],
+  "excluded": [
+   {
+    "track_id": "a",
+    "why": "query recording"
+   }
+  ],
+  "unavailable": [],
+  "matches": [],
+  "candidates": [
+   {
+    "track_id": "b",
+    "title": "airship_orch.wav",
+    "start_sec": 0,
+    "end_sec": 5.76,
+    "similarity": 0.197,
+    "raw_similarity": 0.38,
+    "transposition_semitones": 6,
+    "key_shift_semitones": 6,
+    "key_shift_margin": 0.0035,
+    "tempo_ratio": 2.083,
+    "alignment_ratio": 0.48,
+    "attribution": "",
+    "dup_group": "b",
+    "rank": 1,
+    "gate_failures": [
+     "similarity below admission threshold",
+     "implausible tempo change"
+    ],
+    "admitted": false,
+    "strength": "below_threshold"
+   }
+  ],
+  "error_id": null,
+  "progress": null,
+  "reason": "",
+  "query_info": {
+   "active_fraction": 1,
+   "variation": 0.0861
+  },
+  "catalog": 2,
+  "elapsed_ms": 5.91,
+  "private": true,
+  "a": {
+   "name": "old_tower_med.wav",
+   "duration_sec": 105.482
+  },
+  "b": {
+   "name": "airship_orch.wav",
+   "duration_sec": 112
+  }
+ }
+]

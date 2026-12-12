@@ -1,0 +1,1747 @@
+{
+ "candidate_revision": "aa8b2c6bf5e3688e3f49333959d99ddc9c3ee3fc",
+ "dirty_outside_receipts": false,
+ "command": "node tests/browser/gallery-listen-slice.mjs tests/browser/receipts/gallery-listen-slice",
+ "env": "PATH=$HOME/Projects/soundtrack-theme-finder-bench/.venv/bin:$PATH STF_MODEL=$HOME/Projects/soundtrack-theme-finder-bench/models/coverhunter.onnx; audio prepared with python3 -m theme_finder.prepare --source-dir $HOME/Projects/soundtrack-theme-finder-bench/library",
+ "data": "data/soundtrack (24 rights-verified real recordings, 8 families)",
+ "config": "data/soundtrack/retrieval_config.json",
+ "scope": "cold: empty feature cache, fresh server and browser. Pair labels are single-reviewed and machine-assisted except pair_01/pair_02 (MIDI-derived); family-level assertions elsewhere. Headless Chromium plays to a null sink; no human listened.",
+ "all_ok": true,
+ "lookalike_admissions_observed_not_asserted": 1,
+ "observations": [
+  {
+   "pair_id": "pair_01_little_town_snes_to_orch",
+   "query": [
+    "little_town_snes",
+    0,
+    16.4
+   ],
+   "expected_family": "little_town",
+   "expected_target": "little_town_orch",
+   "midi_derived": true,
+   "status": "matched",
+   "thresholds": {
+    "tau_abs": 1.9395,
+    "tau_strong": 2.9478
+   },
+   "admitted": [
+    {
+     "track": "little_town_orch",
+     "family": "little_town",
+     "role": "variant",
+     "z": 5.67,
+     "strength": "strong",
+     "start": 3.84,
+     "end": 19.2
+    },
+    {
+     "track": "little_town_8bit",
+     "family": "little_town",
+     "role": "variant",
+     "z": 4.516,
+     "strength": "strong",
+     "start": 0,
+     "end": 14.88
+    },
+    {
+     "track": "angel_eyes_piano",
+     "family": "angel_eyes",
+     "role": "anchor",
+     "z": 2.067,
+     "strength": "possible",
+     "start": 0.48,
+     "end": 16.32
+    },
+    {
+     "track": "arcana_orig",
+     "family": "fam_fall_of_arcana",
+     "role": "member",
+     "z": 2.003,
+     "strength": "possible",
+     "start": 71.04,
+     "end": 88.32
+    }
+   ],
+   "lookalikes_admitted": [],
+   "other_family_admitted": [
+    {
+     "track": "angel_eyes_piano",
+     "family": "angel_eyes",
+     "role": "anchor",
+     "z": 2.067,
+     "strength": "possible",
+     "start": 0.48,
+     "end": 16.32
+    },
+    {
+     "track": "arcana_orig",
+     "family": "fam_fall_of_arcana",
+     "role": "member",
+     "z": 2.003,
+     "strength": "possible",
+     "start": 71.04,
+     "end": 88.32
+    }
+   ],
+   "top_candidate": {
+    "track": "little_town_orch",
+    "z": 5.67
+   }
+  },
+  {
+   "pair_id": "pair_02_little_town_orch_to_snes",
+   "query": [
+    "little_town_orch",
+    3.93,
+    19.67
+   ],
+   "expected_family": "little_town",
+   "expected_target": "little_town_snes",
+   "midi_derived": true,
+   "status": "matched",
+   "thresholds": {
+    "tau_abs": 1.968,
+    "tau_strong": 2.9852
+   },
+   "admitted": [
+    {
+     "track": "little_town_snes",
+     "family": "little_town",
+     "role": "anchor",
+     "z": 4.503,
+     "strength": "strong",
+     "start": 16.8,
+     "end": 33.12
+    },
+    {
+     "track": "little_town_8bit",
+     "family": "little_town",
+     "role": "variant",
+     "z": 3.857,
+     "strength": "strong",
+     "start": 15.36,
+     "end": 29.28
+    }
+   ],
+   "lookalikes_admitted": [],
+   "other_family_admitted": [],
+   "top_candidate": {
+    "track": "little_town_snes",
+    "z": 4.503
+   }
+  },
+  {
+   "pair_id": "pair_05_airship_orch_to_8bit",
+   "query": [
+    "airship_orch",
+    24,
+    38
+   ],
+   "expected_family": "airship",
+   "expected_target": "airship_8bit",
+   "midi_derived": false,
+   "status": "matched",
+   "thresholds": {
+    "tau_abs": 2.0109,
+    "tau_strong": 3.0186
+   },
+   "admitted": [
+    {
+     "track": "airship_8bit",
+     "family": "airship",
+     "role": "variant",
+     "z": 4.718,
+     "strength": "strong",
+     "start": 18.72,
+     "end": 31.2
+    }
+   ],
+   "lookalikes_admitted": [],
+   "other_family_admitted": [],
+   "top_candidate": {
+    "track": "airship_8bit",
+    "z": 4.718
+   }
+  },
+  {
+   "pair_id": "pair_06_angel_eyes_piano_to_synth",
+   "query": [
+    "angel_eyes_piano",
+    62,
+    76
+   ],
+   "expected_family": "angel_eyes",
+   "expected_target": "angel_eyes_synth",
+   "midi_derived": false,
+   "status": "matched",
+   "thresholds": {
+    "tau_abs": 2.0109,
+    "tau_strong": 3.0186
+   },
+   "admitted": [
+    {
+     "track": "angel_eyes_synth",
+     "family": "angel_eyes",
+     "role": "variant",
+     "z": 3.898,
+     "strength": "strong",
+     "start": 48.48,
+     "end": 59.52
+    }
+   ],
+   "lookalikes_admitted": [],
+   "other_family_admitted": [],
+   "top_candidate": {
+    "track": "angel_eyes_synth",
+    "z": 3.898
+   }
+  },
+  {
+   "pair_id": "st_q07_arcana_orig_to_synth__arcana_nev",
+   "query": [
+    "arcana_orig",
+    18,
+    34
+   ],
+   "expected_family": "fam_fall_of_arcana",
+   "expected_target": "arcana_nev",
+   "midi_derived": false,
+   "status": "matched",
+   "thresholds": {
+    "tau_abs": 1.9585,
+    "tau_strong": 2.9727
+   },
+   "admitted": [
+    {
+     "track": "arcana_nev",
+     "family": "fam_fall_of_arcana",
+     "role": "member",
+     "z": 6.49,
+     "strength": "strong",
+     "start": 15.84,
+     "end": 31.2
+    },
+    {
+     "track": "hymn_16bit",
+     "family": "fam_hymn",
+     "role": "member",
+     "z": 2.61,
+     "strength": "possible",
+     "start": 19.2,
+     "end": 31.68
+    },
+    {
+     "track": "old_tower_chip",
+     "family": "fam_old_tower_inn",
+     "role": "member",
+     "z": 2.595,
+     "strength": "possible",
+     "start": 37.44,
+     "end": 47.52
+    },
+    {
+     "track": "angel_eyes_piano",
+     "family": "angel_eyes",
+     "role": "anchor",
+     "z": 2.539,
+     "strength": "possible",
+     "start": 13.92,
+     "end": 27.36
+    },
+    {
+     "track": "better_world_orch",
+     "family": "better_world",
+     "role": "variant",
+     "z": 2.413,
+     "strength": "possible",
+     "start": 193.92,
+     "end": 204.96
+    }
+   ],
+   "lookalikes_admitted": [],
+   "other_family_admitted": [
+    {
+     "track": "hymn_16bit",
+     "family": "fam_hymn",
+     "role": "member",
+     "z": 2.61,
+     "strength": "possible",
+     "start": 19.2,
+     "end": 31.68
+    },
+    {
+     "track": "old_tower_chip",
+     "family": "fam_old_tower_inn",
+     "role": "member",
+     "z": 2.595,
+     "strength": "possible",
+     "start": 37.44,
+     "end": 47.52
+    },
+    {
+     "track": "angel_eyes_piano",
+     "family": "angel_eyes",
+     "role": "anchor",
+     "z": 2.539,
+     "strength": "possible",
+     "start": 13.92,
+     "end": 27.36
+    },
+    {
+     "track": "better_world_orch",
+     "family": "better_world",
+     "role": "variant",
+     "z": 2.413,
+     "strength": "possible",
+     "start": 193.92,
+     "end": 204.96
+    }
+   ],
+   "top_candidate": {
+    "track": "arcana_nev",
+    "z": 6.49
+   }
+  },
+  {
+   "pair_id": "st_q08_arcana_synth_to_orig__arcana_orig",
+   "query": [
+    "arcana_nev",
+    15.2,
+    31.3
+   ],
+   "expected_family": "fam_fall_of_arcana",
+   "expected_target": "arcana_orig",
+   "midi_derived": false,
+   "status": "matched",
+   "thresholds": {
+    "tau_abs": 1.9538,
+    "tau_strong": 2.9665
+   },
+   "admitted": [
+    {
+     "track": "arcana_orig",
+     "family": "fam_fall_of_arcana",
+     "role": "member",
+     "z": 5.497,
+     "strength": "strong",
+     "start": 17.76,
+     "end": 34.08
+    },
+    {
+     "track": "angel_eyes_piano",
+     "family": "angel_eyes",
+     "role": "anchor",
+     "z": 2.61,
+     "strength": "possible",
+     "start": 13.44,
+     "end": 27.36
+    },
+    {
+     "track": "hymn_16bit",
+     "family": "fam_hymn",
+     "role": "member",
+     "z": 2.005,
+     "strength": "possible",
+     "start": 19.2,
+     "end": 29.76
+    },
+    {
+     "track": "better_world_orch",
+     "family": "better_world",
+     "role": "variant",
+     "z": 1.997,
+     "strength": "possible",
+     "start": 195.36,
+     "end": 204
+    }
+   ],
+   "lookalikes_admitted": [],
+   "other_family_admitted": [
+    {
+     "track": "angel_eyes_piano",
+     "family": "angel_eyes",
+     "role": "anchor",
+     "z": 2.61,
+     "strength": "possible",
+     "start": 13.44,
+     "end": 27.36
+    },
+    {
+     "track": "hymn_16bit",
+     "family": "fam_hymn",
+     "role": "member",
+     "z": 2.005,
+     "strength": "possible",
+     "start": 19.2,
+     "end": 29.76
+    },
+    {
+     "track": "better_world_orch",
+     "family": "better_world",
+     "role": "variant",
+     "z": 1.997,
+     "strength": "possible",
+     "start": 195.36,
+     "end": 204
+    }
+   ],
+   "top_candidate": {
+    "track": "arcana_orig",
+    "z": 5.497
+   }
+  },
+  {
+   "pair_id": "st_q09_old_tower_med_to_chip__old_tower_chip",
+   "query": [
+    "old_tower_med",
+    12,
+    24
+   ],
+   "expected_family": "fam_old_tower_inn",
+   "expected_target": "old_tower_chip",
+   "midi_derived": false,
+   "status": "matched",
+   "thresholds": {
+    "tau_abs": 2.0206,
+    "tau_strong": 2.9857
+   },
+   "admitted": [
+    {
+     "track": "old_tower_chip",
+     "family": "fam_old_tower_inn",
+     "role": "member",
+     "z": 5.602,
+     "strength": "strong",
+     "start": 7.2,
+     "end": 19.2
+    },
+    {
+     "track": "gt_sumia_harbor",
+     "family": "fam_nonmatch_gt_sumia_harbor",
+     "role": "lookalike",
+     "z": 2.74,
+     "strength": "possible",
+     "start": 0,
+     "end": 12
+    }
+   ],
+   "lookalikes_admitted": [
+    {
+     "track": "gt_sumia_harbor",
+     "family": "fam_nonmatch_gt_sumia_harbor",
+     "role": "lookalike",
+     "z": 2.74,
+     "strength": "possible",
+     "start": 0,
+     "end": 12
+    }
+   ],
+   "other_family_admitted": [
+    {
+     "track": "gt_sumia_harbor",
+     "family": "fam_nonmatch_gt_sumia_harbor",
+     "role": "lookalike",
+     "z": 2.74,
+     "strength": "possible",
+     "start": 0,
+     "end": 12
+    }
+   ],
+   "top_candidate": {
+    "track": "old_tower_chip",
+    "z": 5.602
+   }
+  },
+  {
+   "pair_id": "st_q10_old_tower_chip_to_med__old_tower_med",
+   "query": [
+    "old_tower_chip",
+    7.5,
+    19.3
+   ],
+   "expected_family": "fam_old_tower_inn",
+   "expected_target": "old_tower_med",
+   "midi_derived": false,
+   "status": "matched",
+   "thresholds": {
+    "tau_abs": 2.0215,
+    "tau_strong": 2.9824
+   },
+   "admitted": [
+    {
+     "track": "old_tower_med",
+     "family": "fam_old_tower_inn",
+     "role": "member",
+     "z": 6.201,
+     "strength": "strong",
+     "start": 12.48,
+     "end": 24
+    },
+    {
+     "track": "hymn_16bit",
+     "family": "fam_hymn",
+     "role": "member",
+     "z": 2.25,
+     "strength": "possible",
+     "start": 27.84,
+     "end": 37.44
+    }
+   ],
+   "lookalikes_admitted": [],
+   "other_family_admitted": [
+    {
+     "track": "hymn_16bit",
+     "family": "fam_hymn",
+     "role": "member",
+     "z": 2.25,
+     "strength": "possible",
+     "start": 27.84,
+     "end": 37.44
+    }
+   ],
+   "top_candidate": {
+    "track": "old_tower_med",
+    "z": 6.201
+   }
+  }
+ ],
+ "checks": [
+  {
+   "name": "rights and hashes: cli validate ok for all 24 recordings",
+   "ok": true,
+   "detail": {
+    "exit": 0
+   }
+  },
+  {
+   "name": "library lists the 24 gallery recordings by title",
+   "ok": true,
+   "detail": {
+    "n": 24,
+    "pill": "✓ 24 of 24 recordings ready"
+   }
+  },
+  {
+   "name": "gallery credits show each recording's license name",
+   "ok": true,
+   "detail": {
+    "n": 24,
+    "sample": "Little Town · 2:44.3Little Town by Bart Kelsey (bart), CC-BY-SA 3.0, https://opengameart.org/content/little-town. Modified: decoded and downmixed to 22.05 kHz mono 16-bit PCM WAV."
+   }
+  },
+  {
+   "name": "no leftover copy from the old Bach/Air demo",
+   "ok": true,
+   "detail": {}
+  },
+  {
+   "name": "opens on the first gallery recording with a default 15 s phrase",
+   "ok": true,
+   "detail": {
+    "trackId": "little_town_snes",
+    "span": {
+     "start": 0,
+     "end": 15
+    }
+   }
+  },
+  {
+   "name": "pair_01_little_town_snes_to_orch: the page searched the typed span (the field rounds to 0.1 s)",
+   "ok": true,
+   "detail": {
+    "span": {
+     "start": 0,
+     "end": 16.4
+    },
+    "wanted": [
+     0,
+     16.4
+    ]
+   }
+  },
+  {
+   "name": "pair_01_little_town_snes_to_orch: top admitted match is in the same family (little_town)",
+   "ok": true,
+   "detail": {
+    "status": "matched",
+    "top": {
+     "track": "little_town_orch",
+     "family": "little_town",
+     "start": 3.84,
+     "end": 19.2,
+     "z": 5.67,
+     "raw": 0.7541,
+     "strength": "strong",
+     "key": 0,
+     "tempo": 1.068
+    },
+    "expected_target": "little_town_orch"
+   }
+  },
+  {
+   "name": "pair_01_little_town_snes_to_orch: returned span within tolerance of the score-derived target (MIDI pair)",
+   "ok": true,
+   "detail": {
+    "top": [
+     "little_town_orch",
+     3.84,
+     19.2
+    ],
+    "target": [
+     "little_town_orch",
+     51.15,
+     66.89
+    ]
+   }
+  },
+  {
+   "name": "pair_01_little_town_snes_to_orch: highlight pixels map to the reported spans within 0.25 s (A motif, B recurrence)",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "worst_err_s": 0.01,
+    "err_s": {
+     "a0": 0,
+     "a1": -0.005,
+     "b0": -0.002,
+     "b1": -0.01
+    },
+    "px_per_s": {
+     "a": 2.02,
+     "b": 1.72
+    },
+    "spans": {
+     "A": [
+      0,
+      16.4
+     ],
+     "B": [
+      3.84,
+      19.2
+     ]
+    },
+    "waveform_ink_pixels": {
+     "a": 18350,
+     "b": 9112
+    }
+   }
+  },
+  {
+   "name": "pair_01_little_town_snes_to_orch: real decoded audio is non-silent inside the A span and the B span",
+   "ok": true,
+   "detail": {
+    "A": [
+     "little_town_snes",
+     0,
+     16.4,
+     0.098
+    ],
+    "B": [
+     "little_town_orch",
+     3.84,
+     19.2,
+     0.0465
+    ]
+   }
+  },
+  {
+   "name": "pair_01_little_town_snes_to_orch: ruler captions and durations show the reported timestamps",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 0:00.0 to 0:16.4",
+    "capB": "Detected recurrence 0:03.8 to 0:19.2",
+    "durA": "2:44.3",
+    "durB": "3:12.8",
+    "titleB": "The Adventure Begins",
+    "pos": "A 0:00.0 · 0% through the phrase",
+    "conf": "Strong · z 5.67z-score above background; admitted from z 1.94, strong from z 2.95",
+    "key": "0 semitonesB is same key",
+    "tempo": "1.07×B plays at about 1.1× faster"
+   }
+  },
+  {
+   "name": "pair_01_little_town_snes_to_orch: key shift, tempo and match strength are the engine's fields (z-score)",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 0:00.0 to 0:16.4",
+    "capB": "Detected recurrence 0:03.8 to 0:19.2",
+    "durA": "2:44.3",
+    "durB": "3:12.8",
+    "titleB": "The Adventure Begins",
+    "pos": "A 0:00.0 · 0% through the phrase",
+    "conf": "Strong · z 5.67z-score above background; admitted from z 1.94, strong from z 2.95",
+    "key": "0 semitonesB is same key",
+    "tempo": "1.07×B plays at about 1.1× faster"
+   }
+  },
+  {
+   "name": "pair_01: the T switch announces the new side and position to assistive tech",
+   "ok": true,
+   "detail": {
+    "announcer": "Now on B, The Adventure Begins, at 0:10.4. Loop on."
+   }
+  },
+  {
+   "name": "pair_01: A to B switch lands where the engine's alignment path says (within 0.05 s), and back",
+   "ok": true,
+   "detail": {
+    "a_pos": 6.56,
+    "b_pos": 10.4,
+    "path_expected_b": 10.4,
+    "proportional_would_be": 9.98,
+    "back_to_a": 6.56,
+    "path_expected_a": 6.56,
+    "path_points": 34
+   }
+  },
+  {
+   "name": "pair_01: after A/B keys and T, live Web Audio output is non-silent inside the A span and the B span; keys switch and play",
+   "ok": true,
+   "detail": {
+    "label": "gallery pair_01",
+    "mode": "keys",
+    "sides": {
+     "B": {
+      "ok": true,
+      "span": [
+       3.84,
+       19.2
+      ],
+      "pos_first_last": [
+       10.91,
+       12.02
+      ],
+      "analyser_rms_max": 0.081,
+      "analyser_rms_samples": [
+       0.081,
+       0.0391,
+       0.0564,
+       0.0286,
+       0.0207,
+       0.0216,
+       0.065,
+       0.0279,
+       0.0549,
+       0.0258
+      ],
+      "decoded_buffer_rms_in_span": 0.0465
+     },
+     "A": {
+      "ok": true,
+      "span": [
+       0,
+       16.4
+      ],
+      "pos_first_last": [
+       8.82,
+       9.93
+      ],
+      "analyser_rms_max": 0.1555,
+      "analyser_rms_samples": [
+       0.057,
+       0.0245,
+       0.1236,
+       0.1126,
+       0.1478,
+       0.1077,
+       0.1555,
+       0.1147,
+       0.0888,
+       0.0573
+      ],
+      "decoded_buffer_rms_in_span": 0.098
+     }
+    },
+    "t_key": {
+     "from": "A",
+     "to": "B",
+     "playing": true
+    },
+    "ok": true,
+    "playhead": {
+     "err_s": 0.012,
+     "inactive_head_visible": false
+    }
+   }
+  },
+  {
+   "name": "pair_01: loop wraps inside the matched phrase",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "loop": true,
+    "parked_at": 18.41,
+    "after_2_2s": 5.25,
+    "span": [
+     3.84,
+     19.2
+    ]
+   }
+  },
+  {
+   "name": "pair_02_little_town_orch_to_snes: the page searched the typed span (the field rounds to 0.1 s)",
+   "ok": true,
+   "detail": {
+    "span": {
+     "start": 3.9,
+     "end": 19.7
+    },
+    "wanted": [
+     3.93,
+     19.67
+    ]
+   }
+  },
+  {
+   "name": "pair_02_little_town_orch_to_snes: top admitted match is in the same family (little_town)",
+   "ok": true,
+   "detail": {
+    "status": "matched",
+    "top": {
+     "track": "little_town_snes",
+     "family": "little_town",
+     "start": 16.8,
+     "end": 33.12,
+     "z": 4.503,
+     "raw": 0.7943,
+     "strength": "strong",
+     "key": 0,
+     "tempo": 0.968
+    },
+    "expected_target": "little_town_snes"
+   }
+  },
+  {
+   "name": "pair_02_little_town_orch_to_snes: returned span within tolerance of the score-derived target (MIDI pair)",
+   "ok": true,
+   "detail": {
+    "top": [
+     "little_town_snes",
+     16.8,
+     33.12
+    ],
+    "target": [
+     "little_town_snes",
+     0,
+     16.4
+    ]
+   }
+  },
+  {
+   "name": "pair_02_little_town_orch_to_snes: highlight pixels map to the reported spans within 0.25 s (A motif, B recurrence)",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "worst_err_s": 0.011,
+    "err_s": {
+     "a0": -0.008,
+     "a1": -0.011,
+     "b0": -0.002,
+     "b1": -0.004
+    },
+    "px_per_s": {
+     "a": 1.72,
+     "b": 2.02
+    },
+    "spans": {
+     "A": [
+      3.9,
+      19.7
+     ],
+     "B": [
+      16.8,
+      33.12
+     ]
+    },
+    "waveform_ink_pixels": {
+     "a": 9112,
+     "b": 18350
+    }
+   }
+  },
+  {
+   "name": "pair_02_little_town_orch_to_snes: real decoded audio is non-silent inside the A span and the B span",
+   "ok": true,
+   "detail": {
+    "A": [
+     "little_town_orch",
+     3.9,
+     19.7,
+     0.0461
+    ],
+    "B": [
+     "little_town_snes",
+     16.8,
+     33.12,
+     0.1162
+    ]
+   }
+  },
+  {
+   "name": "pair_02_little_town_orch_to_snes: ruler captions and durations show the reported timestamps",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 0:03.9 to 0:19.7",
+    "capB": "Detected recurrence 0:16.8 to 0:33.1",
+    "durA": "3:12.8",
+    "durB": "2:44.3",
+    "titleB": "Little Town",
+    "pos": "A 0:03.9 · 0% through the phrase",
+    "conf": "Strong · z 4.50z-score above background; admitted from z 1.97, strong from z 2.99",
+    "key": "0 semitonesB is same key",
+    "tempo": "0.97×B plays at same tempo"
+   }
+  },
+  {
+   "name": "pair_02_little_town_orch_to_snes: key shift, tempo and match strength are the engine's fields (z-score)",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 0:03.9 to 0:19.7",
+    "capB": "Detected recurrence 0:16.8 to 0:33.1",
+    "durA": "3:12.8",
+    "durB": "2:44.3",
+    "titleB": "Little Town",
+    "pos": "A 0:03.9 · 0% through the phrase",
+    "conf": "Strong · z 4.50z-score above background; admitted from z 1.97, strong from z 2.99",
+    "key": "0 semitonesB is same key",
+    "tempo": "0.97×B plays at same tempo"
+   }
+  },
+  {
+   "name": "pair_05_airship_orch_to_8bit: the page searched the typed span (the field rounds to 0.1 s)",
+   "ok": true,
+   "detail": {
+    "span": {
+     "start": 24,
+     "end": 38
+    },
+    "wanted": [
+     24,
+     38
+    ]
+   }
+  },
+  {
+   "name": "pair_05_airship_orch_to_8bit: top admitted match is in the same family (airship)",
+   "ok": true,
+   "detail": {
+    "status": "matched",
+    "top": {
+     "track": "airship_8bit",
+     "family": "airship",
+     "start": 18.72,
+     "end": 31.2,
+     "z": 4.718,
+     "raw": 0.6501,
+     "strength": "strong",
+     "key": -5,
+     "tempo": 1.122
+    },
+    "expected_target": "airship_8bit"
+   }
+  },
+  {
+   "name": "pair_05_airship_orch_to_8bit: highlight pixels map to the reported spans within 0.25 s (A motif, B recurrence)",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "worst_err_s": 0.004,
+    "err_s": {
+     "a0": -0.001,
+     "a1": -0.001,
+     "b0": -0.002,
+     "b1": -0.004
+    },
+    "px_per_s": {
+     "a": 2.96,
+     "b": 6.66
+    },
+    "spans": {
+     "A": [
+      24,
+      38
+     ],
+     "B": [
+      18.72,
+      31.2
+     ]
+    },
+    "waveform_ink_pixels": {
+     "a": 17104,
+     "b": 17648
+    }
+   }
+  },
+  {
+   "name": "pair_05_airship_orch_to_8bit: real decoded audio is non-silent inside the A span and the B span",
+   "ok": true,
+   "detail": {
+    "A": [
+     "airship_orch",
+     24,
+     38,
+     0.1175
+    ],
+    "B": [
+     "airship_8bit",
+     18.72,
+     31.2,
+     0.167
+    ]
+   }
+  },
+  {
+   "name": "pair_05_airship_orch_to_8bit: ruler captions and durations show the reported timestamps",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 0:24.0 to 0:38.0",
+    "capB": "Detected recurrence 0:18.7 to 0:31.2",
+    "durA": "1:52.0",
+    "durB": "0:49.8",
+    "titleB": "Through Pixelated Clouds (8-bit airship remix)",
+    "pos": "A 0:24.0 · 0% through the phrase",
+    "conf": "Strong · z 4.72z-score above background; admitted from z 2.01, strong from z 3.02",
+    "key": "−5 semitonesB is 5 semitones lower",
+    "tempo": "1.12×B plays at about 1.1× faster"
+   }
+  },
+  {
+   "name": "pair_05_airship_orch_to_8bit: key shift, tempo and match strength are the engine's fields (z-score)",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 0:24.0 to 0:38.0",
+    "capB": "Detected recurrence 0:18.7 to 0:31.2",
+    "durA": "1:52.0",
+    "durB": "0:49.8",
+    "titleB": "Through Pixelated Clouds (8-bit airship remix)",
+    "pos": "A 0:24.0 · 0% through the phrase",
+    "conf": "Strong · z 4.72z-score above background; admitted from z 2.01, strong from z 3.02",
+    "key": "−5 semitonesB is 5 semitones lower",
+    "tempo": "1.12×B plays at about 1.1× faster"
+   }
+  },
+  {
+   "name": "pair_06_angel_eyes_piano_to_synth: the page searched the typed span (the field rounds to 0.1 s)",
+   "ok": true,
+   "detail": {
+    "span": {
+     "start": 62,
+     "end": 76
+    },
+    "wanted": [
+     62,
+     76
+    ]
+   }
+  },
+  {
+   "name": "pair_06_angel_eyes_piano_to_synth: top admitted match is in the same family (angel_eyes)",
+   "ok": true,
+   "detail": {
+    "status": "matched",
+    "top": {
+     "track": "angel_eyes_synth",
+     "family": "angel_eyes",
+     "start": 48.48,
+     "end": 59.52,
+     "z": 3.898,
+     "raw": 0.7093,
+     "strength": "strong",
+     "key": 0,
+     "tempo": 1.268
+    },
+    "expected_target": "angel_eyes_synth"
+   }
+  },
+  {
+   "name": "pair_06_angel_eyes_piano_to_synth: highlight pixels map to the reported spans within 0.25 s (A motif, B recurrence)",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "worst_err_s": 0.014,
+    "err_s": {
+     "a0": -0.007,
+     "a1": -0.009,
+     "b0": -0.007,
+     "b1": -0.014
+    },
+    "px_per_s": {
+     "a": 1.52,
+     "b": 1.3
+    },
+    "spans": {
+     "A": [
+      62,
+      76
+     ],
+     "B": [
+      48.48,
+      59.52
+     ]
+    },
+    "waveform_ink_pixels": {
+     "a": 16230,
+     "b": 18188
+    }
+   }
+  },
+  {
+   "name": "pair_06_angel_eyes_piano_to_synth: real decoded audio is non-silent inside the A span and the B span",
+   "ok": true,
+   "detail": {
+    "A": [
+     "angel_eyes_piano",
+     62,
+     76,
+     0.1229
+    ],
+    "B": [
+     "angel_eyes_synth",
+     48.48,
+     59.52,
+     0.1987
+    ]
+   }
+  },
+  {
+   "name": "pair_06_angel_eyes_piano_to_synth: ruler captions and durations show the reported timestamps",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 1:02.0 to 1:16.0",
+    "capB": "Detected recurrence 0:48.5 to 0:59.5",
+    "durA": "3:38.2",
+    "durB": "4:16.2",
+    "titleB": "Angel Eyes (Vision II)",
+    "pos": "A 1:02.0 · 0% through the phrase",
+    "conf": "Strong · z 3.90z-score above background; admitted from z 2.01, strong from z 3.02",
+    "key": "0 semitonesB is same key",
+    "tempo": "1.27×B plays at about 1.3× faster"
+   }
+  },
+  {
+   "name": "pair_06_angel_eyes_piano_to_synth: key shift, tempo and match strength are the engine's fields (z-score)",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 1:02.0 to 1:16.0",
+    "capB": "Detected recurrence 0:48.5 to 0:59.5",
+    "durA": "3:38.2",
+    "durB": "4:16.2",
+    "titleB": "Angel Eyes (Vision II)",
+    "pos": "A 1:02.0 · 0% through the phrase",
+    "conf": "Strong · z 3.90z-score above background; admitted from z 2.01, strong from z 3.02",
+    "key": "0 semitonesB is same key",
+    "tempo": "1.27×B plays at about 1.3× faster"
+   }
+  },
+  {
+   "name": "st_q07_arcana_orig_to_synth__arcana_nev: the page searched the typed span (the field rounds to 0.1 s)",
+   "ok": true,
+   "detail": {
+    "span": {
+     "start": 18,
+     "end": 34
+    },
+    "wanted": [
+     18,
+     34
+    ]
+   }
+  },
+  {
+   "name": "st_q07_arcana_orig_to_synth__arcana_nev: top admitted match is in the same family (fam_fall_of_arcana)",
+   "ok": true,
+   "detail": {
+    "status": "matched",
+    "top": {
+     "track": "arcana_nev",
+     "family": "fam_fall_of_arcana",
+     "start": 15.84,
+     "end": 31.2,
+     "z": 6.49,
+     "raw": 0.931,
+     "strength": "strong",
+     "key": 0,
+     "tempo": 1.042
+    },
+    "expected_target": "arcana_nev"
+   }
+  },
+  {
+   "name": "st_q07_arcana_orig_to_synth__arcana_nev: highlight pixels map to the reported spans within 0.25 s (A motif, B recurrence)",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "worst_err_s": 0.007,
+    "err_s": {
+     "a0": -0.002,
+     "a1": -0.007,
+     "b0": -0.003,
+     "b1": -0.006
+    },
+    "px_per_s": {
+     "a": 2.18,
+     "b": 1.86
+    },
+    "spans": {
+     "A": [
+      18,
+      34
+     ],
+     "B": [
+      15.84,
+      31.2
+     ]
+    },
+    "waveform_ink_pixels": {
+     "a": 13462,
+     "b": 16518
+    }
+   }
+  },
+  {
+   "name": "st_q07_arcana_orig_to_synth__arcana_nev: real decoded audio is non-silent inside the A span and the B span",
+   "ok": true,
+   "detail": {
+    "A": [
+     "arcana_orig",
+     18,
+     34,
+     0.1543
+    ],
+    "B": [
+     "arcana_nev",
+     15.84,
+     31.2,
+     0.2015
+    ]
+   }
+  },
+  {
+   "name": "st_q07_arcana_orig_to_synth__arcana_nev: ruler captions and durations show the reported timestamps",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 0:18.0 to 0:34.0",
+    "capB": "Detected recurrence 0:15.8 to 0:31.2",
+    "durA": "2:32.1",
+    "durB": "2:58.7",
+    "titleB": "The Fall of Arcana (New Era Synth Version)",
+    "pos": "A 0:18.0 · 0% through the phrase",
+    "conf": "Strong · z 6.49z-score above background; admitted from z 1.96, strong from z 2.97",
+    "key": "0 semitonesB is same key",
+    "tempo": "1.04×B plays at same tempo"
+   }
+  },
+  {
+   "name": "st_q07_arcana_orig_to_synth__arcana_nev: key shift, tempo and match strength are the engine's fields (z-score)",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 0:18.0 to 0:34.0",
+    "capB": "Detected recurrence 0:15.8 to 0:31.2",
+    "durA": "2:32.1",
+    "durB": "2:58.7",
+    "titleB": "The Fall of Arcana (New Era Synth Version)",
+    "pos": "A 0:18.0 · 0% through the phrase",
+    "conf": "Strong · z 6.49z-score above background; admitted from z 1.96, strong from z 2.97",
+    "key": "0 semitonesB is same key",
+    "tempo": "1.04×B plays at same tempo"
+   }
+  },
+  {
+   "name": "st_q08_arcana_synth_to_orig__arcana_orig: the page searched the typed span (the field rounds to 0.1 s)",
+   "ok": true,
+   "detail": {
+    "span": {
+     "start": 15.2,
+     "end": 31.3
+    },
+    "wanted": [
+     15.2,
+     31.3
+    ]
+   }
+  },
+  {
+   "name": "st_q08_arcana_synth_to_orig__arcana_orig: top admitted match is in the same family (fam_fall_of_arcana)",
+   "ok": true,
+   "detail": {
+    "status": "matched",
+    "top": {
+     "track": "arcana_orig",
+     "family": "fam_fall_of_arcana",
+     "start": 17.76,
+     "end": 34.08,
+     "z": 5.497,
+     "raw": 0.9292,
+     "strength": "strong",
+     "key": 0,
+     "tempo": 0.987
+    },
+    "expected_target": "arcana_orig"
+   }
+  },
+  {
+   "name": "st_q08_arcana_synth_to_orig__arcana_orig: highlight pixels map to the reported spans within 0.25 s (A motif, B recurrence)",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "worst_err_s": 0.008,
+    "err_s": {
+     "a0": -0.002,
+     "a1": -0.005,
+     "b0": -0.005,
+     "b1": -0.008
+    },
+    "px_per_s": {
+     "a": 1.86,
+     "b": 2.18
+    },
+    "spans": {
+     "A": [
+      15.2,
+      31.3
+     ],
+     "B": [
+      17.76,
+      34.08
+     ]
+    },
+    "waveform_ink_pixels": {
+     "a": 16518,
+     "b": 13462
+    }
+   }
+  },
+  {
+   "name": "st_q08_arcana_synth_to_orig__arcana_orig: real decoded audio is non-silent inside the A span and the B span",
+   "ok": true,
+   "detail": {
+    "A": [
+     "arcana_nev",
+     15.2,
+     31.3,
+     0.1987
+    ],
+    "B": [
+     "arcana_orig",
+     17.76,
+     34.08,
+     0.154
+    ]
+   }
+  },
+  {
+   "name": "st_q08_arcana_synth_to_orig__arcana_orig: ruler captions and durations show the reported timestamps",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 0:15.2 to 0:31.3",
+    "capB": "Detected recurrence 0:17.8 to 0:34.1",
+    "durA": "2:58.7",
+    "durB": "2:32.1",
+    "titleB": "The Fall of Arcana (Original Orchestral)",
+    "pos": "A 0:15.2 · 0% through the phrase",
+    "conf": "Strong · z 5.50z-score above background; admitted from z 1.95, strong from z 2.97",
+    "key": "0 semitonesB is same key",
+    "tempo": "0.99×B plays at same tempo"
+   }
+  },
+  {
+   "name": "st_q08_arcana_synth_to_orig__arcana_orig: key shift, tempo and match strength are the engine's fields (z-score)",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 0:15.2 to 0:31.3",
+    "capB": "Detected recurrence 0:17.8 to 0:34.1",
+    "durA": "2:58.7",
+    "durB": "2:32.1",
+    "titleB": "The Fall of Arcana (Original Orchestral)",
+    "pos": "A 0:15.2 · 0% through the phrase",
+    "conf": "Strong · z 5.50z-score above background; admitted from z 1.95, strong from z 2.97",
+    "key": "0 semitonesB is same key",
+    "tempo": "0.99×B plays at same tempo"
+   }
+  },
+  {
+   "name": "st_q09_old_tower_med_to_chip__old_tower_chip: the page searched the typed span (the field rounds to 0.1 s)",
+   "ok": true,
+   "detail": {
+    "span": {
+     "start": 12,
+     "end": 24
+    },
+    "wanted": [
+     12,
+     24
+    ]
+   }
+  },
+  {
+   "name": "st_q09_old_tower_med_to_chip__old_tower_chip: top admitted match is in the same family (fam_old_tower_inn)",
+   "ok": true,
+   "detail": {
+    "status": "matched",
+    "top": {
+     "track": "old_tower_chip",
+     "family": "fam_old_tower_inn",
+     "start": 7.2,
+     "end": 19.2,
+     "z": 5.602,
+     "raw": 0.8429,
+     "strength": "strong",
+     "key": 0,
+     "tempo": 1
+    },
+    "expected_target": "old_tower_chip"
+   }
+  },
+  {
+   "name": "st_q09_old_tower_med_to_chip__old_tower_chip: highlight pixels map to the reported spans within 0.25 s (A motif, B recurrence)",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "worst_err_s": 0.003,
+    "err_s": {
+     "a0": -0.001,
+     "a1": -0.002,
+     "b0": -0.001,
+     "b1": -0.003
+    },
+    "px_per_s": {
+     "a": 3.15,
+     "b": 3.29
+    },
+    "spans": {
+     "A": [
+      12,
+      24
+     ],
+     "B": [
+      7.2,
+      19.2
+     ]
+    },
+    "waveform_ink_pixels": {
+     "a": 14446,
+     "b": 19214
+    }
+   }
+  },
+  {
+   "name": "st_q09_old_tower_med_to_chip__old_tower_chip: real decoded audio is non-silent inside the A span and the B span",
+   "ok": true,
+   "detail": {
+    "A": [
+     "old_tower_med",
+     12,
+     24,
+     0.0818
+    ],
+    "B": [
+     "old_tower_chip",
+     7.2,
+     19.2,
+     0.1197
+    ]
+   }
+  },
+  {
+   "name": "st_q09_old_tower_med_to_chip__old_tower_chip: ruler captions and durations show the reported timestamps",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 0:12.0 to 0:24.0",
+    "capB": "Detected recurrence 0:07.2 to 0:19.2",
+    "durA": "1:45.5",
+    "durB": "1:41.0",
+    "titleB": "The Old Tower Inn (8-Bit Chiptune)",
+    "pos": "A 0:12.0 · 0% through the phrase",
+    "conf": "Strong · z 5.60z-score above background; admitted from z 2.02, strong from z 2.99",
+    "key": "0 semitonesB is same key",
+    "tempo": "1.00×B plays at same tempo"
+   }
+  },
+  {
+   "name": "st_q09_old_tower_med_to_chip__old_tower_chip: key shift, tempo and match strength are the engine's fields (z-score)",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 0:12.0 to 0:24.0",
+    "capB": "Detected recurrence 0:07.2 to 0:19.2",
+    "durA": "1:45.5",
+    "durB": "1:41.0",
+    "titleB": "The Old Tower Inn (8-Bit Chiptune)",
+    "pos": "A 0:12.0 · 0% through the phrase",
+    "conf": "Strong · z 5.60z-score above background; admitted from z 2.02, strong from z 2.99",
+    "key": "0 semitonesB is same key",
+    "tempo": "1.00×B plays at same tempo"
+   }
+  },
+  {
+   "name": "st_q10_old_tower_chip_to_med__old_tower_med: the page searched the typed span (the field rounds to 0.1 s)",
+   "ok": true,
+   "detail": {
+    "span": {
+     "start": 7.5,
+     "end": 19.3
+    },
+    "wanted": [
+     7.5,
+     19.3
+    ]
+   }
+  },
+  {
+   "name": "st_q10_old_tower_chip_to_med__old_tower_med: top admitted match is in the same family (fam_old_tower_inn)",
+   "ok": true,
+   "detail": {
+    "status": "matched",
+    "top": {
+     "track": "old_tower_med",
+     "family": "fam_old_tower_inn",
+     "start": 12.48,
+     "end": 24,
+     "z": 6.201,
+     "raw": 0.8415,
+     "strength": "strong",
+     "key": 0,
+     "tempo": 1.024
+    },
+    "expected_target": "old_tower_med"
+   }
+  },
+  {
+   "name": "st_q10_old_tower_chip_to_med__old_tower_med: highlight pixels map to the reported spans within 0.25 s (A motif, B recurrence)",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "worst_err_s": 0.007,
+    "err_s": {
+     "a0": -0.002,
+     "a1": -0.004,
+     "b0": -0.005,
+     "b1": -0.007
+    },
+    "px_per_s": {
+     "a": 3.29,
+     "b": 3.15
+    },
+    "spans": {
+     "A": [
+      7.5,
+      19.3
+     ],
+     "B": [
+      12.48,
+      24
+     ]
+    },
+    "waveform_ink_pixels": {
+     "a": 19214,
+     "b": 14446
+    }
+   }
+  },
+  {
+   "name": "st_q10_old_tower_chip_to_med__old_tower_med: real decoded audio is non-silent inside the A span and the B span",
+   "ok": true,
+   "detail": {
+    "A": [
+     "old_tower_chip",
+     7.5,
+     19.3,
+     0.1193
+    ],
+    "B": [
+     "old_tower_med",
+     12.48,
+     24,
+     0.0805
+    ]
+   }
+  },
+  {
+   "name": "st_q10_old_tower_chip_to_med__old_tower_med: ruler captions and durations show the reported timestamps",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 0:07.5 to 0:19.3",
+    "capB": "Detected recurrence 0:12.5 to 0:24.0",
+    "durA": "1:41.0",
+    "durB": "1:45.5",
+    "titleB": "The Old Tower Inn (Medieval Acoustic)",
+    "pos": "A 0:07.5 · 0% through the phrase",
+    "conf": "Strong · z 6.20z-score above background; admitted from z 2.02, strong from z 2.98",
+    "key": "0 semitonesB is same key",
+    "tempo": "1.02×B plays at same tempo"
+   }
+  },
+  {
+   "name": "st_q10_old_tower_chip_to_med__old_tower_med: key shift, tempo and match strength are the engine's fields (z-score)",
+   "ok": true,
+   "detail": {
+    "capA": "Query motif 0:07.5 to 0:19.3",
+    "capB": "Detected recurrence 0:12.5 to 0:24.0",
+    "durA": "1:41.0",
+    "durB": "1:45.5",
+    "titleB": "The Old Tower Inn (Medieval Acoustic)",
+    "pos": "A 0:07.5 · 0% through the phrase",
+    "conf": "Strong · z 6.20z-score above background; admitted from z 2.02, strong from z 2.98",
+    "key": "0 semitonesB is same key",
+    "tempo": "1.02×B plays at same tempo"
+   }
+  },
+  {
+   "name": "phone: pair_01 returns the same match as desktop",
+   "ok": true,
+   "detail": {
+    "first": [
+     "little_town_orch",
+     3.84
+    ]
+   }
+  },
+  {
+   "name": "phone: highlight pixels map to the reported spans within 0.25 s",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "worst_err_s": 0.012,
+    "err_s": {
+     "a0": 0,
+     "a1": -0.006,
+     "b0": -0.006,
+     "b1": -0.012
+    },
+    "px_per_s": {
+     "a": 2.01,
+     "b": 1.71
+    },
+    "spans": {
+     "A": [
+      0,
+      16.4
+     ],
+     "B": [
+      3.84,
+      19.2
+     ]
+    },
+    "waveform_ink_pixels": {
+     "a": 51748,
+     "b": 26298
+    }
+   }
+  },
+  {
+   "name": "phone: A and B buttons play non-silent audio inside both spans",
+   "ok": true,
+   "detail": {
+    "label": "phone gallery",
+    "mode": "buttons",
+    "sides": {
+     "B": {
+      "ok": true,
+      "span": [
+       3.84,
+       19.2
+      ],
+      "pos_first_last": [
+       4.35,
+       5.46
+      ],
+      "analyser_rms_max": 0.067,
+      "analyser_rms_samples": [
+       0.067,
+       0.039,
+       0.0435,
+       0.0537,
+       0.0465,
+       0.066,
+       0.0477,
+       0.0316,
+       0.0586,
+       0.0224
+      ],
+      "decoded_buffer_rms_in_span": 0.0465
+     },
+     "A": {
+      "ok": true,
+      "span": [
+       0,
+       16.4
+      ],
+      "pos_first_last": [
+       2.33,
+       3.43
+      ],
+      "analyser_rms_max": 0.1298,
+      "analyser_rms_samples": [
+       0.1086,
+       0.0862,
+       0.0508,
+       0.0702,
+       0.0927,
+       0.1227,
+       0.1114,
+       0.1298,
+       0.1014,
+       0.1221
+      ],
+      "decoded_buffer_rms_in_span": 0.098
+     }
+    },
+    "ok": true,
+    "playhead": {
+     "err_s": 0.005,
+     "inactive_head_visible": false
+    }
+   }
+  },
+  {
+   "name": "desktop_cold: no horizontal overflow, one Play/Pause, Find above the fold",
+   "ok": true,
+   "detail": {
+    "overflow": false,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "transports": 1,
+    "findBottom": 520.21875,
+    "innerHeight": 800
+   }
+  },
+  {
+   "name": "phone_cold: no horizontal overflow, one Play/Pause, Find above the fold",
+   "ok": true,
+   "detail": {
+    "overflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "transports": 1,
+    "findBottom": 762,
+    "innerHeight": 844
+   }
+  },
+  {
+   "name": "phone_matched: no horizontal overflow, one Play/Pause",
+   "ok": true,
+   "detail": {
+    "overflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "transports": 1,
+    "findBottom": 796,
+    "innerHeight": 844
+   }
+  },
+  {
+   "name": "no page errors or console errors",
+   "ok": true,
+   "detail": {
+    "errors": []
+   }
+  },
+  {
+   "name": "raw API = CLI for all 8 positive queries (shared retrieval path)",
+   "ok": true,
+   "detail": {
+    "api_rows": 9
+   }
+  }
+ ],
+ "total_ms": 38418
+}
