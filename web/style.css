@@ -87,7 +87,8 @@ fieldset.span input { width: 84px; font-variant-numeric: tabular-nums; }
 .metrics .sub { display: block; font-size: 0.8rem; color: var(--muted); }
 .more { border-top: 1px solid var(--line); padding-top: var(--s2); }
 .more summary { cursor: pointer; min-height: 32px; }
-.matches { padding-left: 20px; }
+.matches, .gallery { padding-left: 20px; }
+.gallery li { margin-bottom: 6px; overflow-wrap: anywhere; }
 .matches button { margin-left: var(--s2); min-height: 36px; padding: 4px 10px; }
 .keys { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--s3); margin: var(--s1) 0 var(--s2); font-size: 0.9rem; }
 .keys dd { margin: 0; }

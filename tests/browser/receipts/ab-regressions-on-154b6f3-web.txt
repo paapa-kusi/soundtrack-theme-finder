@@ -1,4 +1,0 @@
-PASS regression setup: Find matched and compare is open on A {"status":"matched","active":"A"}
-FAIL (a) ruler follows the active side at once after an A/B switch (paused and playing) {"sync_after_click":"A 0:09.5 · 0% through the phrase","expected_B_span":[57.2,73.8],"frames":41,"bad_frames":41,"first_frame":"B 0:57.6 · 2% through the phrase"}
-FAIL (b) announcement advertises a B shortcut only if pressing B works {"said":"Possible match in Air from BWV 1068 (Papalin, recorders) at 0:57.2, 2 semitones lower, same tempo. Press B to hear it.","followed":{"active":"A","playing":false}}
-FAIL (b) with shortcuts off the announcement does not advertise a key {"said":"Possible match in Air from BWV 1068 (Papalin, recorders) at 0:57.2, 2 semitones lower, same tempo. Press B to hear it."}

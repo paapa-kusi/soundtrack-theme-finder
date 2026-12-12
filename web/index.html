@@ -21,11 +21,16 @@
   <section id="lib-pane" class="pane">
     <label class="pick"><span>Recording</span><select id="track"></select></label>
     <p id="track-credit" class="fine"></p>
+    <details id="gallery" class="more">
+      <summary>Gallery credits (<span id="gallery-count">0</span> recordings)</summary>
+      <p class="fine">Real, openly licensed game music from OpenGameArt.org. Each line is the credit and license for that recording.</p>
+      <ul id="gallery-list" class="fine gallery"></ul>
+    </details>
   </section>
 
   <section id="own-pane" class="pane" aria-labelledby="own-h" hidden>
     <h2 id="own-h">Drop your own two files</h2>
-    <p id="own-privacy" class="fine">Private. Both files are decoded on this computer and compared by this app's local server at 127.0.0.1, in a temporary folder that is deleted when the comparison ends. Nothing is uploaded, saved or cached.</p>
+    <p id="own-privacy" class="fine">Private. Both files are decoded on this computer and compared by this app's local server at 127.0.0.1, in a temporary folder that is deleted when the comparison ends. Nothing is uploaded, saved or cached. Comparing your own files needs the matching model installed on this computer (see the README quick start); the gallery does not.</p>
     <div class="drops">
       <div id="drop-a" class="drop" data-state="empty">
         <label for="file-a"><span class="drop-title"><b class="chip">A</b> Track A: has the theme</span>
@@ -88,7 +93,7 @@
     <dl id="metrics" class="metrics" hidden>
       <div><dt>Key shift</dt><dd id="m-key">–</dd></div>
       <div><dt>Tempo ratio</dt><dd id="m-tempo">–</dd></div>
-      <div><dt>Confidence</dt><dd id="m-conf">–</dd></div>
+      <div><dt>Match strength</dt><dd id="m-conf">–</dd></div>
     </dl>
     <p id="b-credit" class="fine"></p>
     <div id="res-actions" class="actions"></div>
@@ -97,10 +102,10 @@
   <details id="more" class="more">
     <summary>Details, other matches and shortcuts</summary>
     <ol id="matches" class="matches"></ol>
-    <div id="closest" hidden><p class="fine">Closest candidates below the threshold (unreliable):</p><ol id="closest-list" class="fine"></ol></div>
-    <div id="evidence-body" class="fine">Run a search to see the score, threshold and alignment.</div>
+    <div id="closest" hidden><p class="fine">Closest candidates below the z threshold (unreliable):</p><ol id="closest-list" class="fine"></ol></div>
+    <div id="evidence-body" class="fine">Run a search to see the z-score, thresholds and alignment.</div>
     <p id="find-note" class="fine"></p>
-    <p class="fine">Confidence is a similarity score between pitch patterns, not a probability. A and B keep your place in the phrase, mapped proportionally between the two spans, so the position is approximate.</p>
+    <p class="fine">Match strength is a z-score: how many standard deviations the best passage scores above what unrelated music scores against the same recording. It is not a probability, and a look-alike can still pass. A and B keep your place in the phrase using the alignment the search found, so the position is approximate.</p>
     <h3 class="small-h">Keyboard shortcuts</h3>
     <p class="fine">They work while focus is on the page or a button, not while you type in a field.</p>
     <dl id="keys" class="keys">
