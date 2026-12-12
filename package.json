@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Local-only browser acceptance checks for the Soundtrack Theme Finder demo.",
   "scripts": {
-    "e2e": "node tests/browser/real-listen-slice.mjs"
+    "e2e": "node tests/browser/gallery-listen-slice.mjs"
   },
   "devDependencies": {
     "playwright": "1.65.2"
