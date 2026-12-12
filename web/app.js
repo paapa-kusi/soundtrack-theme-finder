@@ -4,7 +4,8 @@
 // drops in (POST /api/compare on this computer's loopback server; see privateMatcher).
 
 const $ = (id) => document.getElementById(id);
-const MIN_SPAN = 2, MAX_SPAN = 30, DEFAULT_SPAN = 6, MAX_OWN_BYTES = 80 * 1024 * 1024;
+// The engine searches phrases of 8 to 30 s (retrieval_config.json min_query_sec / max_query_sec).
+const MIN_SPAN = 8, MAX_SPAN = 30, DEFAULT_SPAN = 15, MAX_OWN_BYTES = 80 * 1024 * 1024;
 
 const S = {
   library: [], state: "loading", trackId: null, lib: null,
@@ -73,13 +74,28 @@ function renderLibrary(lib) {
   else pill.textContent = `◌ Preparing for search: ${lib.done} of ${lib.total}`;
   const sel = $("track");
   const opts = lib.tracks.map((t) => [t.track_id, t.title + (t.status === "indexed" ? "" : t.status === "unavailable" ? " (unavailable)"
-    : t.status === "failed" ? " (could not prepare)" : t.playable ? " (preparing, can play)" : " (preparing)")]);
+    : t.status === "failed" ? " (could not prepare)" : t.status === "needs_model" ? " (needs the matching model)"
+    : t.playable ? " (preparing, can play)" : " (preparing)")]);
   const sig = JSON.stringify(opts);
   if (sel.dataset.sig !== sig) {  // rebuild only when something changed, so an open picker is not disturbed
     sel.dataset.sig = sig; sel.innerHTML = "";
     for (const [id, label] of opts) sel.append(new Option(label, id));  // unavailable rows stay selectable so the reason can be read
   }
   if (S.source === "library" && S.trackId) sel.value = S.trackId;
+  renderGallery(lib);
+}
+// Credits for every gallery recording, from /api/library (title, duration, attribution text, rights line).
+function renderGallery(lib) {
+  const sig = JSON.stringify(lib.tracks.map((t) => [t.track_id, t.status]));
+  const el = $("gallery-list"); if (el.dataset.sig === sig) return;
+  el.dataset.sig = sig; el.innerHTML = "";
+  for (const t of lib.tracks) {
+    const li = document.createElement("li"); li.dataset.trackId = t.track_id;
+    const b = document.createElement("b"); b.textContent = t.title;
+    li.append(b, ` · ${fmt(t.duration_sec)}`, document.createElement("br"), t.attribution || rightsText(t));
+    el.append(li);
+  }
+  $("gallery-count").textContent = String(lib.tracks.length);
 }
 
 function selectTrack(id, user) {
@@ -145,6 +161,7 @@ function renderTrack() {
     : q.status === "indexed"
       ? "Find searches every other ready recording once. It excludes this recording and its copies; other re-releases are searched once, as their original."
       : q.status === "unavailable" ? "Unavailable recordings cannot be searched."
+      : q.status === "needs_model" ? "This recording can be played, but searching it needs the matching model, which is not installed (see the README quick start)."
       : `This recording is still being prepared for search.${q.playable ? " You can already listen to it." : ""}`;
   renderSpan(); drawWaves(); renderRuler(); renderTransport();
 }
@@ -200,7 +217,7 @@ function setSpan(start, end, why) {
   if (next.start !== S.span.start || next.end !== S.span.end) invalidateQuery();
   S.span = next; S.spanSource = "user";
   renderSpan();
-  if (clamped) announce(`Phrase adjusted to ${words(S.span.start)} to ${words(S.span.end)}. Phrases are 2 to 30 seconds.`);
+  if (clamped) announce(`Phrase adjusted to ${words(S.span.start)} to ${words(S.span.end)}. Phrases are ${MIN_SPAN} to ${MAX_SPAN} seconds.`);
   else if (why) announce(`Phrase ${words(S.span.start)} to ${words(S.span.end)}.`);
 }
 
@@ -302,19 +319,35 @@ async function setLoop(on) {
   renderTransport(); announce(on ? "Loop on." : "Loop off.");
 }
 function phaseOf(sd, pos) { return clamp((pos - sd.start) / (sd.end - sd.start), 0, 1); }
+// The same musical moment on the other side. The engine's alignment path (pairs of [A seconds, B seconds],
+// absolute track times, in S.sides.B.path) is interpolated; without a path the same fraction of the phrase is used.
+function mapPos(from, to, p) {
+  const path = S.sides.B?.path, i = from === "A" ? 0 : 1, j = 1 - i;
+  let y;
+  if (Array.isArray(path) && path.length >= 2) {
+    const last = path.length - 1;
+    if (p <= path[0][i]) y = path[0][j];
+    else if (p >= path[last][i]) y = path[last][j];
+    else {
+      let k = 0; while (k < last - 1 && path[k + 1][i] <= p) k++;
+      const [x0, x1] = [path[k][i], path[k + 1][i]];
+      y = x1 > x0 ? path[k][j] + ((p - x0) / (x1 - x0)) * (path[k + 1][j] - path[k][j]) : path[k][j];
+    }
+  } else y = S.sides[to].start + phaseOf(S.sides[from], p) * (S.sides[to].end - S.sides[to].start);
+  return clamp(y, S.sides[to].start, S.sides[to].end);
+}
 // hear=true (the A/B buttons and keys) also starts the one transport; the T key keeps the current play state.
-// atPos (a tap on the other waveform) overrides the proportional position.
+// atPos (a tap on the other waveform) overrides the mapped position.
 async function switchTo(target, hear = false, atPos = null) {
   if (S.mode !== "compare") return;
   if (target === S.active) { if (hear && !wantsPlay()) togglePlay(); return; }
-  const from = side(), p = currentPos();
-  const phase = phaseOf(from, p);
+  const p = currentPos();
+  const np = atPos ?? mapPos(S.active, target, p);
   const was = wantsPlay() || hear;
   A.intent++; A.pending = false;  // a play or switch still loading for the other side is now obsolete
   stopSource();                   // the old side's source must stop driving the clock before the active side changes
   S.active = target;
   const to = side();
-  const np = atPos ?? to.start + phase * (to.end - to.start);
   S.pos = np; S.playing = was;    // the ruler holds the new side's position while its audio starts
   syncPlaybackError(); renderTrack();
   const t = track(to.trackId);
@@ -344,9 +377,9 @@ function tick() { renderRuler(); requestAnimationFrame(tick); }
 const STATUS_UI = {
   matched: ["ok", "✓"], no_reliable_match: ["warn", "○"], query_too_short_or_ambiguous: ["warn", "↔"], invalid_query: ["warn", "↔"],
   indexing: ["warn", "◌"], not_indexed: ["warn", "◌"], unavailable: ["bad", "⚠"], index_empty: ["warn", "∅"], failed: ["bad", "✕"],
-  unsupported_file: ["bad", "⚠"],
+  unsupported_file: ["bad", "⚠"], model_missing: ["bad", "⚠"], needs_model: ["bad", "⚠"],
 };
-const STATE_OF = { matched: "match", no_reliable_match: "no-match", unsupported_file: "unsupported", failed: "failed" };
+const STATE_OF = { matched: "match", no_reliable_match: "no-match", unsupported_file: "unsupported", failed: "failed", model_missing: "model-missing", needs_model: "model-missing" };
 // Two independent visible lines. #res-status shows the base status, which says what the rest of the page
 // describes: "search" (a search or its outcome), "idle" or "track" (the selected track is unavailable).
 // Only search text belongs to a query, and its alert (#alerter) lives exactly as long as a failed search
@@ -374,7 +407,7 @@ function clearPlaybackError(trackId) {
 }
 // Called whenever the active recording changes: a failure for a recording Play would no longer load goes.
 function syncPlaybackError() { if (ST.play && ST.play.trackId !== side()?.trackId) clearPlaybackError(); }
-const IDLE_EVIDENCE = "Run a search to see the score, threshold and alignment.";
+const IDLE_EVIDENCE = "Run a search to see the z-score, thresholds and alignment.";
 // Abandon an in-flight search. Invalidates its sequence number (so a late reply or abort is ignored),
 // cancels the request and clears the busy flag and the pending "Searching for…" announcement.
 function abandonSearch() {
@@ -442,7 +475,7 @@ async function find() {
   // A repeat search replaces the previous outcome at once, so its status, evidence and comparison are
   // never shown next to a search that has not answered yet.
   clearOutcome(); exitCompare(); clearAlert("search");
-  $("evidence-body").textContent = "Searching. The score, threshold and alignment appear when the search finishes.";
+  $("evidence-body").textContent = "Searching. The z-score, thresholds and alignment appear when the search finishes.";
   if (own) ownPhase("indexing", "Indexing: analysing both files on this computer. This can take up to a minute for long recordings.");
   else setStatus("", "◌", `Searching the other recordings…`, "search", "searching");
   announce(own ? `Comparing ${fmt(req.start_sec)} to ${fmt(req.end_sec)} on this computer.` : `Searching for ${fmt(req.start_sec)} to ${fmt(req.end_sec)}.`);
@@ -466,8 +499,9 @@ function plainShift(k) { return k === 0 ? "same key" : `${Math.abs(k)} semitone$
 function plainTempo(r) { return Math.abs(r - 1) < 0.06 ? "same tempo" : r > 1 ? `about ${r.toFixed(1)}× faster` : `about ${(1 / r).toFixed(1)}× slower`; }
 const subEl = (t) => { const s = document.createElement("span"); s.className = "sub"; s.textContent = t; return s; };
 function setMetric(id, main, sub) { const el = $(id); el.textContent = main; if (sub) el.append(subEl(sub)); }
-// Key shift and tempo ratio come from the aligner's top candidate. Confidence is the engine's similarity score
-// with the band its own thresholds give it: strong, possible, or below the admission threshold.
+// Key shift and tempo ratio come from the aligner's top candidate. Match strength is the engine's similarity, a
+// cohort z-score (standard deviations above what unrelated music scores against the candidate), with the band its
+// own thresholds give it: strong (z >= tau_strong), possible (z >= tau_abs), or below the admission threshold.
 function renderMetrics(res) {
   const ok = res.status === "matched", top = ok ? res.matches[0] : (res.candidates || [])[0], th = res.thresholds || {};
   const sign = (k) => (k > 0 ? "+" : k < 0 ? "−" : "") + Math.abs(k);
@@ -476,7 +510,7 @@ function renderMetrics(res) {
   if (!top) setMetric("m-conf", "None", "No candidate was scored.");
   else {
     const band = top.strength === "strong" ? "Strong" : top.strength === "possible" ? "Possible" : "Not reliable";
-    setMetric("m-conf", `${band} · ${top.similarity.toFixed(3)}`, top.admitted ? `passes ${th.tau_abs}; strong from ${th.tau_strong}` : `below the ${th.tau_abs} needed`);
+    setMetric("m-conf", `${band} · z ${top.similarity.toFixed(2)}`, top.admitted ? `z-score above background; admitted from z ${th.tau_abs.toFixed(2)}, strong from z ${th.tau_strong.toFixed(2)}` : `z-score above background; z ${th.tau_abs.toFixed(2)} needed`);
   }
   $("metrics").hidden = false;
 }
@@ -492,7 +526,7 @@ function renderResult(req, res) {
     const best = res.matches[0];
     res.matches.forEach((m) => {  // every match, in the details panel; the best one is already loaded as B
       const li = document.createElement("li");
-      li.innerHTML = `${esc(m.title)} ${fmt(m.start_sec)} to ${fmt(m.end_sec)} · ${m.strength === "strong" ? "strong" : "possible"} · ${plainShift(m.key_shift_semitones)} · ${plainTempo(m.tempo_ratio)}`;
+      li.innerHTML = `${esc(m.title)} ${fmt(m.start_sec)} to ${fmt(m.end_sec)} · ${m.strength === "strong" ? "strong" : "possible"} (z ${m.similarity.toFixed(2)}) · ${plainShift(m.key_shift_semitones)} · ${plainTempo(m.tempo_ratio)}`;
       const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "Use as B";
       b.setAttribute("aria-label", `Compare with ${m.title} at ${fmt(m.start_sec)}`);
       b.addEventListener("click", () => enterCompare(m, true));
@@ -506,11 +540,14 @@ function renderResult(req, res) {
     // Advertise a key only while it would act: the A/B keys are off when shortcuts are off or focus is in a field.
     announce(`${text} ${shortcutsActive() ? "Press B to hear it." : "Use the B button to hear it."}`);
   } else {
-    if (res.status === "no_reliable_match") text = own ? "No reliable match: the theme you marked in A does not come back in B. The closest candidate did not pass the threshold."
-      : `No reliable match in ${res.searched} searched tracks. The closest candidate did not pass the threshold.`;
+    if (res.status === "no_reliable_match") text = own ? "No reliable match: the theme you marked in A does not come back in B. The closest candidate scored below the z threshold."
+      : `No reliable match in ${res.searched} searched tracks. The closest candidate scored below the z threshold.`;
     if (res.status === "indexing" && res.progress) text = `The library is still being prepared for search (${res.progress.done} of ${res.progress.total}). Try again in a moment.`;
     if (res.status === "failed") text = `${own ? "Comparison failed. This is a problem with the app, not with your files." : res.message} Error id: ${res.error_id || "unknown"}.`;
     if (res.status === "unavailable") text = `${res.message} Reason: ${res.reason}.`;
+    if (res.status === "model_missing" || res.status === "needs_model") text = own
+      ? "Comparing your own two files needs the matching model, which is not installed on this computer (see the README quick start). The gallery recordings still search without it."
+      : `${res.message}`;
     if (res.status === "unsupported_file") text = `“${res.name}” (Track ${String(res.which || "a").toUpperCase()}) cannot be used. ${res.message}`;
     setStatus(kind, icon, text, "search", state);
     if (["no_reliable_match", "query_too_short_or_ambiguous"].includes(res.status)) addAction("Widen phrase by 2 s each side", () => { setSpan(S.span.start - 2, S.span.end + 2, "widen"); find(); });
@@ -524,19 +561,19 @@ function renderResult(req, res) {
   }
   const below = (res.candidates || []).filter((c) => !c.admitted).slice(0, 3);
   $("closest").hidden = !below.length;
-  $("closest-list").innerHTML = below.map((c) => `<li>${esc(c.title)} ${fmt(c.start_sec)} to ${fmt(c.end_sec)}: similarity ${c.similarity.toFixed(3)} (below ${res.thresholds.tau_abs})</li>`).join("");
+  $("closest-list").innerHTML = below.map((c) => `<li>${esc(c.title)} ${fmt(c.start_sec)} to ${fmt(c.end_sec)}: z ${c.similarity.toFixed(2)} (below ${res.thresholds.tau_abs.toFixed(2)})</li>`).join("");
   renderEvidence(res);
 }
 function addAction(label, fn) { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = label; b.addEventListener("click", fn); $("res-actions").append(b); }
 function renderEvidence(res) {
   const top = (res.candidates || [])[0];
-  const rows = [["Outcome", res.status], ["Tracks searched", res.searched], ["Admission threshold", res.thresholds?.tau_abs],
-    ["Top candidate", top ? `${top.title}: similarity ${top.similarity}, margin over the rest ${top.margin_over_background}` : "none"],
+  const rows = [["Outcome", res.status], ["Tracks searched", res.searched], ["Admission / strong threshold (z)", res.thresholds?.tau_abs == null ? "n/a" : `${res.thresholds.tau_abs} / ${res.thresholds.tau_strong}`],
+    ["Top candidate", top ? `${top.title}: z ${top.similarity} (raw similarity ${top.raw_similarity})` : "none"],
     ["Alignment", top ? `${plainShift(top.key_shift_semitones)}, target span ${top.alignment_ratio}× the query length` : "n/a"],
     ["Excluded", (res.excluded || []).map((e) => `${e.track_id} (${e.why})`).join("; ") || "none"],
     ["Index version", res.index_version], ["Config", res.config_hash], ["Search time", `${res.elapsed_ms} ms`]];
   $("evidence-body").innerHTML = `<p>Why this result:</p><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
-    <p>Matching compares pitch-class patterns across all 12 keys and a range of tempos, then refines the timing with constrained alignment. It does not say anything about who wrote what.</p>`;
+    <p>Matching encodes each recording into short frame embeddings with a cover-song model (CoverHunter), slides your phrase along every other recording, aligns the best passage in time, then converts the raw similarity into a z-score against a cohort of unrelated music. It does not say anything about who wrote what, and a look-alike can still score above the threshold.</p>`;
 }
 
 // ---------- compare ----------
@@ -544,7 +581,7 @@ function enterCompare(m, user) {
   stop();
   const q = track(S.trackId);
   S.mode = "compare";
-  S.sides = { A: { trackId: S.trackId, start: S.span.start, end: S.span.end, title: q.title }, B: { trackId: m.track_id, start: m.start_sec, end: m.end_sec, title: m.title } };
+  S.sides = { A: { trackId: S.trackId, start: S.span.start, end: S.span.end, title: q.title }, B: { trackId: m.track_id, start: m.start_sec, end: m.end_sec, title: m.title, path: m.path } };
   S.active = user ? "B" : "A"; S.loop = true; S.pos = side().start;
   syncPlaybackError();
   $("side-a").setAttribute("aria-label", `Hear A, ${q.title}, ${fmt(S.span.start)} to ${fmt(S.span.end)}`);
@@ -649,7 +686,16 @@ function wire() {
   $("find").addEventListener("click", find);
   $("src-library").addEventListener("click", () => setSource("library", true)); $("src-own").addEventListener("click", () => setSource("own", true));
   $("track").addEventListener("change", (e) => selectTrack(e.target.value, true));
-  for (const id of ["start", "end"]) $(id).addEventListener("change", () => setSpan(Number($("start").value), Number($("end").value), "typed"));
+  // Typing one bound moves the window instead of swapping the bounds: a start past the end keeps the phrase length
+  // (and an end before the start does the same), so editing start then end never trips over the old value of the other field.
+  for (const id of ["start", "end"]) $(id).addEventListener("change", () => {
+    let a = Number($("start").value), b = Number($("end").value);
+    const len = S.span.end - S.span.start;
+    if (id === "start" && !(b - a >= MIN_SPAN)) b = a + len;
+    if (id === "end" && !(b - a >= MIN_SPAN)) a = b - len;
+    setSpan(a, b, "typed");
+    $("start").value = S.span.start.toFixed(1); $("end").value = S.span.end.toFixed(1);
+  });
   $("keys-on").addEventListener("change", (e) => { S.keysOn = e.target.checked; syncKeysAttr(); });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && S.abort) { S.abort.abort(); return; }

@@ -1,0 +1,102 @@
+{
+ "entries": {
+  "little_town_snes": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "little_town_orch": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "little_town_8bit": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "airship_orch": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "airship_8bit": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "angel_eyes_piano": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "angel_eyes_synth": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "better_world_orig": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "better_world_orch": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "hold_the_line_orch": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "broken_kingdom_piano": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "going_home": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "fb_hymn_town": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "gt_hymn_epic": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "gt_hymn_caves": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "hymn_16bit": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "adaptive_explore": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "adaptive_battle": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "arcana_orig": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "arcana_nev": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "old_tower_med": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "old_tower_chip": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "gt_battle_crystal": {
+   "ok": true,
+   "reason": "ok"
+  },
+  "gt_sumia_harbor": {
+   "ok": true,
+   "reason": "ok"
+  }
+ },
+ "unlisted_audio": [],
+ "ok": true
+}

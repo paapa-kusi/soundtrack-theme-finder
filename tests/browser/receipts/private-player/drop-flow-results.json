@@ -2,12 +2,11 @@
  {
   "status": "matched",
   "message": "Found where this phrase comes back.",
-  "index_version": "pc2stream-v2/sr22050/hop2205",
-  "config_hash": "f514da056616f94a",
+  "index_version": "coverhunter-8ab82d0-g40/pc2stream-v2/sr22050",
+  "config_hash": "ec0cd0367b748d03",
   "thresholds": {
-   "tau_abs": 0.7471,
-   "tau_margin": 0,
-   "tau_strong": 0.818
+   "tau_abs": 1.9395,
+   "tau_strong": 2.9478
   },
   "searched": 1,
   "pending": [],
@@ -21,46 +20,44 @@
   "matches": [
    {
     "track_id": "b",
-    "title": "papalin_air.wav",
-    "start_sec": 57.2,
-    "end_sec": 73.8,
-    "similarity": 0.7698,
-    "dtw_similarity": 0.8191,
-    "transposition_semitones": 10,
-    "key_shift_semitones": -2,
-    "tempo_ratio": 0.958,
-    "alignment_ratio": 1.044,
+    "title": "little_town_orch.wav",
+    "start_sec": 3.84,
+    "end_sec": 19.2,
+    "similarity": 5.67,
+    "raw_similarity": 0.7541,
+    "transposition_semitones": 0,
+    "key_shift_semitones": 0,
+    "key_shift_margin": 0.4115,
+    "tempo_ratio": 1.068,
+    "alignment_ratio": 0.937,
     "attribution": "",
     "dup_group": "b",
     "rank": 1,
-    "background_median": 0,
-    "margin_over_background": 0.7698,
     "gate_failures": [],
     "admitted": true,
-    "strength": "possible",
+    "strength": "strong",
     "duplicates": []
    }
   ],
   "candidates": [
    {
     "track_id": "b",
-    "title": "papalin_air.wav",
-    "start_sec": 57.2,
-    "end_sec": 73.8,
-    "similarity": 0.7698,
-    "dtw_similarity": 0.8191,
-    "transposition_semitones": 10,
-    "key_shift_semitones": -2,
-    "tempo_ratio": 0.958,
-    "alignment_ratio": 1.044,
+    "title": "little_town_orch.wav",
+    "start_sec": 3.84,
+    "end_sec": 19.2,
+    "similarity": 5.67,
+    "raw_similarity": 0.7541,
+    "transposition_semitones": 0,
+    "key_shift_semitones": 0,
+    "key_shift_margin": 0.4115,
+    "tempo_ratio": 1.068,
+    "alignment_ratio": 0.937,
     "attribution": "",
     "dup_group": "b",
     "rank": 1,
-    "background_median": 0,
-    "margin_over_background": 0.7698,
     "gate_failures": [],
     "admitted": true,
-    "strength": "possible"
+    "strength": "strong"
    }
   ],
   "error_id": null,
@@ -68,30 +65,28 @@
   "reason": "",
   "query_info": {
    "active_fraction": 1,
-   "variation": 0.0378,
-   "melodic_movement": 12.622
+   "variation": 0.0778
   },
   "catalog": 2,
-  "elapsed_ms": 20261.96,
+  "elapsed_ms": 9.91,
   "private": true,
   "a": {
-   "name": "debra_air.wav",
-   "duration_sec": 292.127
+   "name": "little_town_snes.wav",
+   "duration_sec": 164.326
   },
   "b": {
-   "name": "papalin_air.wav",
-   "duration_sec": 298.658
+   "name": "little_town_orch.wav",
+   "duration_sec": 192.792
   }
  },
  {
   "status": "matched",
   "message": "Found where this phrase comes back.",
-  "index_version": "pc2stream-v2/sr22050/hop2205",
-  "config_hash": "f514da056616f94a",
+  "index_version": "coverhunter-8ab82d0-g40/pc2stream-v2/sr22050",
+  "config_hash": "ec0cd0367b748d03",
   "thresholds": {
-   "tau_abs": 0.7471,
-   "tau_margin": 0,
-   "tau_strong": 0.818
+   "tau_abs": 1.9395,
+   "tau_strong": 2.9478
   },
   "searched": 1,
   "pending": [],
@@ -105,46 +100,44 @@
   "matches": [
    {
     "track_id": "b",
-    "title": "papalin_air.mp3",
-    "start_sec": 57.2,
-    "end_sec": 73.8,
-    "similarity": 0.7698,
-    "dtw_similarity": 0.8191,
-    "transposition_semitones": 10,
-    "key_shift_semitones": -2,
-    "tempo_ratio": 0.958,
-    "alignment_ratio": 1.044,
+    "title": "little_town_orch.mp3",
+    "start_sec": 98.4,
+    "end_sec": 113.28,
+    "similarity": 5.732,
+    "raw_similarity": 0.7641,
+    "transposition_semitones": 0,
+    "key_shift_semitones": 0,
+    "key_shift_margin": 0.3749,
+    "tempo_ratio": 1.102,
+    "alignment_ratio": 0.907,
     "attribution": "",
     "dup_group": "b",
     "rank": 1,
-    "background_median": 0,
-    "margin_over_background": 0.7698,
     "gate_failures": [],
     "admitted": true,
-    "strength": "possible",
+    "strength": "strong",
     "duplicates": []
    }
   ],
   "candidates": [
    {
     "track_id": "b",
-    "title": "papalin_air.mp3",
-    "start_sec": 57.2,
-    "end_sec": 73.8,
-    "similarity": 0.7698,
-    "dtw_similarity": 0.8191,
-    "transposition_semitones": 10,
-    "key_shift_semitones": -2,
-    "tempo_ratio": 0.958,
-    "alignment_ratio": 1.044,
+    "title": "little_town_orch.mp3",
+    "start_sec": 98.4,
+    "end_sec": 113.28,
+    "similarity": 5.732,
+    "raw_similarity": 0.7641,
+    "transposition_semitones": 0,
+    "key_shift_semitones": 0,
+    "key_shift_margin": 0.3749,
+    "tempo_ratio": 1.102,
+    "alignment_ratio": 0.907,
     "attribution": "",
     "dup_group": "b",
     "rank": 1,
-    "background_median": 0,
-    "margin_over_background": 0.7698,
     "gate_failures": [],
     "admitted": true,
-    "strength": "possible"
+    "strength": "strong"
    }
   ],
   "error_id": null,
@@ -152,30 +145,28 @@
   "reason": "",
   "query_info": {
    "active_fraction": 1,
-   "variation": 0.0378,
-   "melodic_movement": 12.622
+   "variation": 0.0765
   },
   "catalog": 2,
-  "elapsed_ms": 17064.73,
+  "elapsed_ms": 10.92,
   "private": true,
   "a": {
-   "name": "debra_air.mp3",
-   "duration_sec": 292.127
+   "name": "little_town_snes.mp3",
+   "duration_sec": 164.326
   },
   "b": {
-   "name": "papalin_air.mp3",
-   "duration_sec": 298.658
+   "name": "little_town_orch.mp3",
+   "duration_sec": 192.792
   }
  },
  {
   "status": "no_reliable_match",
   "message": "No reliable match in the searched tracks. Try widening the phrase or choosing another one.",
-  "index_version": "pc2stream-v2/sr22050/hop2205",
-  "config_hash": "f514da056616f94a",
+  "index_version": "coverhunter-8ab82d0-g40/pc2stream-v2/sr22050",
+  "config_hash": "ec0cd0367b748d03",
   "thresholds": {
-   "tau_abs": 0.7471,
-   "tau_margin": 0,
-   "tau_strong": 0.818
+   "tau_abs": 2.0206,
+   "tau_strong": 2.9857
   },
   "searched": 1,
   "pending": [],
@@ -190,22 +181,22 @@
   "candidates": [
    {
     "track_id": "b",
-    "title": "papalin_air.wav",
-    "start_sec": 34.2,
-    "end_sec": 43.3,
-    "similarity": 0.6705,
-    "dtw_similarity": 0.6954,
-    "transposition_semitones": 10,
-    "key_shift_semitones": -2,
-    "tempo_ratio": 1.758,
-    "alignment_ratio": 0.569,
+    "title": "airship_orch.wav",
+    "start_sec": 0,
+    "end_sec": 5.76,
+    "similarity": 0.197,
+    "raw_similarity": 0.38,
+    "transposition_semitones": 6,
+    "key_shift_semitones": 6,
+    "key_shift_margin": 0.0035,
+    "tempo_ratio": 2.083,
+    "alignment_ratio": 0.48,
     "attribution": "",
     "dup_group": "b",
     "rank": 1,
-    "background_median": 0,
-    "margin_over_background": 0.6705,
     "gate_failures": [
-     "similarity below admission threshold"
+     "similarity below admission threshold",
+     "implausible tempo change"
     ],
     "admitted": false,
     "strength": "below_threshold"
@@ -215,20 +206,19 @@
   "progress": null,
   "reason": "",
   "query_info": {
-   "active_fraction": 0.994,
-   "variation": 0.0769,
-   "melodic_movement": 19.186
+   "active_fraction": 1,
+   "variation": 0.0861
   },
   "catalog": 2,
-  "elapsed_ms": 22557.77,
+  "elapsed_ms": 5.91,
   "private": true,
   "a": {
-   "name": "debra_kanon.wav",
-   "duration_sec": 280.973
+   "name": "old_tower_med.wav",
+   "duration_sec": 105.482
   },
   "b": {
-   "name": "papalin_air.wav",
-   "duration_sec": 298.658
+   "name": "airship_orch.wav",
+   "duration_sec": 112
   }
  }
 ]

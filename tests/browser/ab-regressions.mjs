@@ -1,13 +1,14 @@
 // Regression checks for two A/B bugs, written to FAIL on the code that had them (commit 154b6f3 and earlier):
 //   (a) after an A/B switch the ruler (#pos) showed the previous side's time until the next animation frame;
 //   (b) the live-region announcement said "Press B to hear it" although no B shortcut existed or was active.
-// Standalone:  node tests/browser/ab-regressions.mjs [--web-dir <dir>]   (uses data/real; exit 1 on any failure)
+// Standalone:  node tests/browser/ab-regressions.mjs [--web-dir <dir>]   (uses data/soundtrack; exit 1 on any failure)
 // Imported by private-player.mjs, which passes its own page and check recorder.
-import { chromium, startServer, waitReady, makeChecks, findAndWait, st, AUDIO_TAP } from "./lib.mjs";
+import { chromium, startServer, waitReady, makeChecks, findAndWait, st, useQuery, AUDIO_TAP } from "./lib.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function abRegressions(p, check) {
+  await useQuery(p, "little_town_snes", 0, 16.4);  // pair_01 query: the MIDI-backed Little Town theme, expected to match little_town_orch
   let s = await findAndWait(p);
   const ok = s.result.status === "matched" && s.mode === "compare" && s.active === "A";
   check("regression setup: Find matched and compare is open on A", ok, { status: s.result.status, active: s.active });
