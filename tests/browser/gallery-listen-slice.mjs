@@ -10,7 +10,7 @@
 // Writes receipt.json (commit SHA, commands, every check), raw-api.jsonl, raw-cli.jsonl and desktop/phone screenshots to <outDir>.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs"; import path from "node:path"; import os from "node:os";
-import { chromium, root, DATA, MANIFEST, POSITIVES, family, spanHit, revision, makeChecks, startServer, waitReady, AUDIO_TAP, st, findAndWait,
+import { NO_RAW, chromium, root, DATA, MANIFEST, POSITIVES, family, spanHit, revision, makeChecks, startServer, waitReady, AUDIO_TAP, st, findAndWait,
   useQuery, layout, alignment, verifyAB, verifyLoop } from "./lib.mjs";
 
 const out = path.resolve(process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), "stf-gallery-")));
@@ -139,8 +139,8 @@ for (const pr of POSITIVES) {
   cliRows.push({ pair_id: pr.pair_id, result: c.status === 0 ? strip(JSON.parse(c.stdout)) : { cli_exit: c.status, stderr: (c.stderr || "").slice(-300) } });
 }
 const apiClean = POSITIVES.map((pr, i) => ({ pair_id: pr.pair_id, result: strip(apiRows[i] || {}) }));
-fs.writeFileSync(`${out}/raw-api.jsonl`, apiClean.map((x) => JSON.stringify(x)).join("\n") + "\n");
-fs.writeFileSync(`${out}/raw-cli.jsonl`, cliRows.map((x) => JSON.stringify(x)).join("\n") + "\n");
+fs.writeFileSync(`${out}/raw-api.jsonl`, apiClean.map((x) => JSON.stringify(x, NO_RAW)).join("\n") + "\n");
+fs.writeFileSync(`${out}/raw-cli.jsonl`, cliRows.map((x) => JSON.stringify(x, NO_RAW)).join("\n") + "\n");
 check("raw API = CLI for all 8 positive queries (shared retrieval path)", apiRows.length >= POSITIVES.length && apiClean.every((x, i) => JSON.stringify(x.result) === JSON.stringify(cliRows[i].result)), { api_rows: apiRows.length });
 
 const allOk = sub.every((x) => x.ok);
@@ -149,7 +149,7 @@ fs.writeFileSync(`${out}/receipt.json`, JSON.stringify({ ...revision(), command:
   env: "PATH=$HOME/Projects/soundtrack-theme-finder-bench/.venv/bin:$PATH STF_MODEL=$HOME/Projects/soundtrack-theme-finder-bench/models/coverhunter.onnx; audio prepared with python3 -m theme_finder.prepare --source-dir $HOME/Projects/soundtrack-theme-finder-bench/library",
   data: "data/soundtrack (24 rights-verified real recordings, 8 families)", config: "data/soundtrack/retrieval_config.json",
   scope: "cold: empty feature cache, fresh server and browser. Pair labels are single-reviewed and machine-assisted except pair_01/pair_02 (MIDI-derived); family-level assertions elsewhere. Headless Chromium plays to a null sink; no human listened.",
-  all_ok: allOk, lookalike_admissions_observed_not_asserted: fa, observations, checks: sub, total_ms: Date.now() - t0 }, null, 1));
+  all_ok: allOk, lookalike_admissions_observed_not_asserted: fa, observations, checks: sub, total_ms: Date.now() - t0 }, NO_RAW, 1));
 for (const o of observations) console.log(`INFO ${o.pair_id} status=${o.status} admitted=${o.admitted.map((m) => `${m.track}(${m.family === o.expected_family ? "same" : "other"}${m.role === "lookalike" ? ",LOOKALIKE" : ""},z${m.z})`).join(" ") || "none"}`);
 console.log(`${allOk ? "PASS" : "FAIL"} ${sub.filter((x) => x.ok).length}/${sub.length} checks; receipt: ${out}/receipt.json`);
 process.exit(allOk ? 0 : 1);

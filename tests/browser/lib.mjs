@@ -8,6 +8,8 @@ const require = createRequire(import.meta.url);
 export const { chromium } = require("playwright");
 export const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 export const DATA = "data/soundtrack";
+// Stored receipts keep z-scores but never the raw similarity: raw scores plus z-scores would let anyone back out the per-reference normalisation statistics (model outputs).
+export const NO_RAW = (k, v) => (k === "raw_similarity" || k === "raw" ? undefined : v);
 const jsonl = (f) => fs.readFileSync(path.join(root, DATA, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 export const MANIFEST = Object.fromEntries(jsonl("manifest.jsonl").map((e) => [e.track_id, e]));
 export const PAIRS = Object.fromEntries(jsonl("pairs.jsonl").map((p) => [p.pair_id, p]));

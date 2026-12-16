@@ -14,7 +14,7 @@
 import { spawnSync } from "node:child_process";
 import http from "node:http";
 import fs from "node:fs"; import os from "node:os"; import path from "node:path";
-import { chromium, root, DATA, MANIFEST, WAV, pair, spanHit, revision, makeChecks, startServer, waitReady, AUDIO_TAP, st, findAndWait, setSpanTyped, layout, alignment, verifyAB, verifyLoop } from "./lib.mjs";
+import { NO_RAW, chromium, root, DATA, MANIFEST, WAV, pair, spanHit, revision, makeChecks, startServer, waitReady, AUDIO_TAP, st, findAndWait, setSpanTyped, layout, alignment, verifyAB, verifyLoop } from "./lib.mjs";
 import { abRegressions } from "./ab-regressions.mjs";
 
 const out = path.resolve(process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), "stf-private-")));
@@ -210,12 +210,12 @@ try {
 } catch (e) { check("runner completed", false, { error: String(e).slice(0, 400), stack: String(e.stack).split("\n").slice(1, 3).join(" | ") }); }
 finally { await browser.close(); srv.stop(); faultSrv?.stop(); }
 
-fs.writeFileSync(`${out}/drop-flow-results.json`, JSON.stringify(compareResults, null, 1));
+fs.writeFileSync(`${out}/drop-flow-results.json`, JSON.stringify(compareResults, NO_RAW, 1));
 const blocking = sub.filter((x) => !allowed.has(x.name)), allOk = blocking.every((x) => x.ok), allOkAll = sub.every((x) => x.ok);
 fs.writeFileSync(`${out}/receipt.json`, JSON.stringify({ ...revision(), command: `node tests/browser/private-player.mjs ${path.relative(root, out)}`,
   env: "PATH=$HOME/Projects/soundtrack-theme-finder-bench/.venv/bin:$PATH STF_MODEL=$HOME/Projects/soundtrack-theme-finder-bench/models/coverhunter.onnx; audio prepared with python3 -m theme_finder.prepare --source-dir $HOME/Projects/soundtrack-theme-finder-bench/library",
   data: "data/soundtrack gallery WAVs; MP3s transcoded from the same WAVs with ffmpeg libmp3lame -q:a 4",
   scope: "cold: fresh server, empty feature cache, fresh browser. pair_01 is MIDI-derived (time tolerance asserted); the unrelated-pair abstention check is allowed to fail and is reported. No human listened; headless Chromium plays to a null sink.",
-  all_ok_excluding_allowed_to_fail: allOk, all_ok_including_allowed_to_fail: allOkAll, allowed_to_fail: [...allowed], observations, checks: sub, total_ms: Date.now() - t0 }, null, 1));
+  all_ok_excluding_allowed_to_fail: allOk, all_ok_including_allowed_to_fail: allOkAll, allowed_to_fail: [...allowed], observations, checks: sub, total_ms: Date.now() - t0 }, NO_RAW, 1));
 console.log(`${allOk ? "PASS" : "FAIL"} ${blocking.filter((x) => x.ok).length}/${blocking.length} blocking checks; ${allOkAll ? "PASS" : "FAIL"} allowed-to-fail checks: ${sub.filter((x) => allowed.has(x.name)).map((x) => `${x.ok ? "PASS" : "FAIL"} (${x.name.slice(0, 50)}...)`).join("; ")}; receipt: ${out}/receipt.json`);
 process.exit(allOk ? 0 : 1);

@@ -241,10 +241,10 @@ def inst_dev_rows() -> list[dict]:
 
 
 def write_attribution(rows: list[dict], out: Path, path: Path) -> None:
-    fields = ("title", "creator", "license_name", "source_url", "attribution_text")
+    fields = ("title", "creator", "license_name", "license_url", "source_url", "attribution_text")
     lines = [" | ".join(" ".join(str(r[k]).split()) for k in fields) for r in rows if (out / r["file"]).is_file()]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("title | creator | licence | source | attribution\n" + "".join(f"{x}\n" for x in lines), encoding="utf-8")
+    path.write_text("title | creator | licence | licence url | source | attribution\n" + "".join(f"{x}\n" for x in lines), encoding="utf-8")
 
 
 def main(argv=None) -> int:

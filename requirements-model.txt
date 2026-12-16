@@ -1,0 +1,8 @@
+# One-time model export (scripts/fetch_model.py). Versions below are the ones it was tested with on an Intel Mac.
+# CoverHunter's pinned source imports typeguard.check_argument_types, which typeguard 3 and later removed.
+torch==2.5.1
+onnx==1.23.2
+protobuf>=5,<7
+typeguard<3
+pyyaml
+gdown
