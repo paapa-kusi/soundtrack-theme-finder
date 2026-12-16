@@ -1,0 +1,31 @@
+Soundtrack Theme Finder
+Copyright (c) 2026 Paapa Kusi. The code, benchmark harness, documentation and original metadata in this repository
+are licensed under the MIT License (see LICENSE).
+
+Nothing in this repository is kept under a licence other than MIT, because the repository contains no third-party
+code, model weights, audio or model-derived arrays. The following third-party material is used or described but is
+NOT part of this repository and is NOT covered by the MIT licence:
+
+1. CoverHunter (https://github.com/Liu-Feng-deeplearning/CoverHunter, commit 8ab82d0). The upstream repository has no
+   licence, so its source, checkpoint and anything derived from them cannot be redistributed without the author's
+   permission. scripts/fetch_model.py downloads them onto the user's own machine; theme_finder/coverhunter.py only
+   calls the user's local copy. Whatever terms the author sets apply to that material. Older commits on the
+   claude/v5-soundtrack branch contain an earlier port of its preprocessing and files derived from it (see README).
+
+2. Gallery audio (24 recordings from OpenGameArt.org) is licensed by its creators under CC0 1.0, CC-BY 3.0/4.0 or
+   CC-BY-SA 3.0/4.0. scripts/fetch_audio.py downloads it from the source pages and writes the per-track credits
+   (creator, licence, link, modification notice). Converted copies remain under the original licence; the CC-BY-SA
+   tracks stay share-alike. Per-track terms: data/soundtrack/manifest.jsonl and data/soundtrack/README.md.
+
+3. INST evaluation recordings (Wikimedia Commons; public domain, CC0, CC-BY, CC-BY-SA), likewise fetched on demand.
+   Per-recording terms: data/instrumental/manifest.jsonl.
+
+4. Covers80 (LabROSA) is commercial music used for local evaluation only and is not distributed.
+
+The manifests and READMEs under data/ name these works and quote their licence and attribution lines as required by
+those licences; the descriptions around them are original. data/soundtrack/README.md also reproduces a 16-note pitch
+sequence taken from the creator's published MIDI score for one track, credited there, as a factual identification of the
+theme.
+
+Python and npm dependencies (numpy, scipy, onnxruntime, torch, onnx, PyYAML, gdown, Playwright and others) are not
+bundled and keep their own licences.
