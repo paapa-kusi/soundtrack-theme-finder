@@ -86,8 +86,7 @@ cd <repo worktree>; B=~/Projects/soundtrack-theme-finder-bench
 git clone https://github.com/Liu-Feng-deeplearning/CoverHunter.git $B/ext/CoverHunter && git -C $B/ext/CoverHunter checkout 8ab82d0
 mkdir -p $B/models/coverhunter_dl && (cd $B/models/coverhunter_dl && $B/.venv/bin/gdown 1rDZ9CDInpxQUvXRLv87mr-hfDfnV7Y-j && tar xzf pretrain_model.tar.gz)
 $B/.venv/bin/pip install --only-binary=:all: gdown "typeguard<3" onnx "protobuf>=5,<7"
-$B/.venv/bin/python -m bench.neural.coverhunter export      # writes models/coverhunter.onnx, prints parity
-$B/.venv/bin/python -m bench.neural.coverhunter parity      # parity only (random + 2 real val tracks)
+# (historical) the ONNX export and parity check lived in bench/neural/coverhunter.py, removed for licence reasons; use scripts/fetch_model.py
 $B/.venv/bin/python -m bench.neural.score val               # all val matrices + summary (~50 min under heavy load)
 $B/.venv/bin/python -m bench.neural.compare $B/matrices/neural-coverhunter-whole-val-67ede583.npy $B/matrices/qmax-val-367fff96.npy
 ```

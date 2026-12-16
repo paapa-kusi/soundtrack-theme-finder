@@ -136,7 +136,7 @@ class Index:
         sess = self._session()
         if sess is None:
             return None
-        H = ch.encode(sess, to_16k(x22))
+        H = ch.encode(sess, to_16k(x22)).astype(np.float16).astype(np.float32)   # same values whether computed now or read back from the cache
         if self.cache_dir:
             self.cache_dir.mkdir(parents=True, exist_ok=True)
             tmp = self.cache_dir / (key + ".tmp.npy")

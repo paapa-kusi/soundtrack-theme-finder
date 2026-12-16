@@ -11,6 +11,7 @@ A local listening app. Pick a short passage (8 to 30 s) from one soundtrack, and
 | Gallery (24 CC-licensed game tracks, 25 annotated pairs = **16 unique query passages**; development data, not held out) | right family at the top | 13 of 25 pairs; **10 of 16** unique queries |
 | | right track **and** right time span | 9 of 25 pairs; **9 of 16** unique queries (56%) |
 | | false accepts on 40 negative rows (family removed, plus lookalike tracks) = **31 distinct searches** | 5 of 40 rows (12.5%); **5 of 31** distinct searches (16%) |
+| Gallery, same engine with the first (leaky) calibration, tau 2.0 | false accepts on the same 40 negative rows | **29 of 40** (the corrected thresholds above give 5 of 40) |
 | Instrumental benchmark "INST", test set, first and blind run of the shipped recipe | false-accept rate at the dev-calibrated threshold (target 5%) | **51.4%. The pinned recipe failed.** |
 | INST test after a calibration-leak fix (non-blind second look, see below) | false-accept rate / hit rate | 11.7% / 76.8% |
 | Covers80 test, 30 s excerpts, shipped matcher (component result, pop covers) | MAP / P@1 / false-accept rate | 0.898 / 0.867 / 12.5% |
@@ -28,10 +29,10 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt                 # numpy, scipy, onnxruntime
 pip install torch pyyaml gdown                  # only for the one-time model export
 python3 scripts/fetch_model.py                  # clones the model author's repo + downloads their checkpoint, exports models/coverhunter.onnx
-python3 scripts/fetch_audio.py gallery          # 24 CC tracks from their source pages (about 8 min), sha256-checked; credits in data/soundtrack/audio/credits/ATTRIBUTION.txt
-python3 scripts/fetch_audio.py inst-dev         # 31 Wikimedia Commons recordings for the normalisation cohort; slow (Wikimedia rate-limits, expect 30+ min)
+python3 scripts/fetch_audio.py gallery          # 24 CC tracks from their source pages (about 8 min in one run), sha256-checked; credits in data/soundtrack/audio/credits/ATTRIBUTION.txt
+python3 scripts/fetch_audio.py inst-dev         # 31 Wikimedia Commons recordings for the normalisation cohort; slow (Wikimedia rate-limits, one run took well over 30 min including two 10-minute waits)
 python3 scripts/build_cohort.py                 # builds data/cohort/*.npz locally
-python3 -m theme_finder.server --port 8765      # open http://127.0.0.1:8765  (first start encodes the gallery: several minutes, then cached in .cache/)
+python3 -m theme_finder.server --port 8765      # open http://127.0.0.1:8765  (first start encodes the gallery, a few minutes, then cached in .cache/)
 python3 -m theme_finder.cli validate            # rights/provenance check of the gallery manifest
 python3 -m theme_finder.cli eval --out runs/gallery   # same retrieval path the app uses, on the annotated pairs
 ```
@@ -47,7 +48,7 @@ Needs Python 3.11+ and `ffmpeg` (for `fetch_audio.py`). Without the model fetch 
 
 The app and the CLI benchmarks call the same functions; there are no hard-coded answers.
 
-## Benchmark details (commands and commit SHAs in `bench/results/test-runs.log`)
+## Benchmark details (every test run is logged with its commit SHA in `bench/results/test-runs.log`)
 
 Protocol, pinned before scoring: [`bench/PROTOCOL.md`](bench/PROTOCOL.md). Addenda B and C record every change and when it was made relative to the test results.
 
@@ -57,13 +58,16 @@ Protocol, pinned before scoring: [`bench/PROTOCOL.md`](bench/PROTOCOL.md). Adden
 |---|---|---|---|---|---|
 | DSP: CENS + subsequence DTW | 0.316 | 0.225 | 22.2 | 0.062 | 0.000 |
 | DSP: CENS + Qmax (Serra-style) | 0.588 | 0.537 | 12.7 | 0.050 | 0.450 |
+| DSP: CQT-chroma + Qmax (NumPy) | 0.627 | 0.575 | 11.5 | 0.000 | 0.425 |
 | CoverHunter whole-track embedding | 0.949 | 0.938 | 2.3 | 0.075 | 0.825 |
+| CoverHunter 135 s chunks | 0.936 | 0.912 | 2.2 | 0.150 | 0.838 |
 | CoverHunter frame DTW | 0.944 | 0.912 | 2.7 | 0.075 | 0.775 |
-| 30 s excerpt queries, DSP Qmax | 0.479 | 0.413 | | 0.046 | 0.260 |
+| 30 s excerpt queries, DSP Qmax | 0.479 | 0.413 | | 0.046 | 0.263 |
+| 30 s excerpt queries, CoverHunter excerpt encoded alone + frame DTW | 0.826 | 0.790 | | 0.088 | 0.670 |
 | 30 s excerpt queries, CoverHunter slice + passage DTW (val tau 0.60) | 0.899 | 0.875 | 3.0 | 0.133 | 0.792 |
 | 30 s excerpt queries, shipped recipe (slice + passage DTW + cohort z, tau 2.07 from INST-dev) | 0.898 | 0.867 | 2.8 | 0.125 | 0.800 |
 
-Paired bootstrap, CoverHunter whole vs DSP Qmax: delta MAP +0.361, 95% CI [0.228, 0.500]. The val-chosen thresholds did not hold the 5% false-positive target on test (7.5% to 15%).
+Paired bootstrap, CoverHunter whole vs DSP Qmax: delta MAP +0.361, 95% CI [0.226, 0.500]. For the neural rows the val-chosen thresholds did not hold the 5% false-positive target on test (7.5% to 15%); the DSP rows landed between 0% and 6.3%.
 
 **INST** (instrumental recordings of the same work by different performers; Wikimedia Commons PD/CC; 22 families, split by family 11 dev / 11 test; 15 s excerpt queries; test = 37 recordings, 99 positive and 111 negative queries):
 
@@ -78,15 +82,16 @@ What happened: the cohort is made of INST-dev recordings, so dev references saw 
 
 ## Known limits
 
-- The neural model was trained on pop covers (SHS100K). On synth, chiptune and orchestral renderings of the same theme it is much weaker, and its embeddings of unrelated game tracks are often 0.7 to 0.99 similar. Lookalike hubs such as `broken_kingdom_piano` still pull matches from `better_world_orig` in some queries.
+- The neural model was trained on pop covers (SHS100K). On synth, chiptune and orchestral renderings of the same theme it is much weaker, and an early diagnostic (output not kept) found whole-track embeddings of different gallery pieces mostly 0.7 to 0.99 similar. Lookalike hubs such as `broken_kingdom_piano` still pull matches from `better_world_orig` in some queries.
 - Thresholds come from small calibration sets (INST-dev: 93 negative excerpts per span).
-- Cost on a quiet i9-9880H (one thread): about 0.8 CPU-seconds per audio minute to encode and about 0.01 CPU-seconds for a 15 s passage search against a 4 minute reference.
+- Cost (`bench/timing.py`, `bench/results/timing.json`; i9-9880H, one thread, machine load average about 10 at the time, so an upper bound): encoding takes about 0.8 CPU-seconds per audio minute, and a 15 s passage search against 5.6 minutes of reference takes about 0.003 CPU-seconds.
+- The browser-test receipts in `tests/browser/receipts/` were regenerated from a cold start on the commit named inside each receipt. They store z-scores only, not raw similarities.
 
 ## Licensing and rights
 
 - **The matcher depends on third-party software that has no licence, and it is not included here.** CoverHunter (github.com/Liu-Feng-deeplearning/CoverHunter, commit 8ab82d0) has no licence file, so its weights, source and anything derived from them cannot be redistributed without the author's permission. This repository contains none of its code, weights or encoder outputs. `scripts/fetch_model.py` clones the author's repository and downloads the author's checkpoint onto your machine; at run time `theme_finder/coverhunter.py` loads the author's own `src/cqt.py` from that clone. Encoder outputs (gallery frames, the normalisation cohort, cached backgrounds) are generated locally and are git-ignored. If you cannot or do not want to fetch the model, the engine does not run. Permissively licensed alternatives were not evaluated (Re-MOVE is AGPL-3.0, MERT-v1 is CC-BY-NC-4.0).
 - **Older commits contain an earlier port of CoverHunter's preprocessing.** Upstream has no licence. Commits N1, N3 and N4 on the `claude/v5-soundtrack` branch contained a NumPy re-implementation of the model's constant-Q front end (`theme_finder/coverhunter.py`, `bench/neural/coverhunter.py`), and commits B11 and B14 contained encoder frames and a cohort file computed with the model. The current tree contains none of the model's code, weights or derived artifacts. By the owner's decision (2026-12-16) the git history is left as it is: it was not rewritten and the repository was not made private. Anyone who needs a licence-clean history should start from the current tree, or from `main`, which receives this work as a single squashed commit.
-- Gallery audio: CC-BY, CC-BY-SA 3.0/4.0 only, with per-track source page, licence quote and attribution text in `data/soundtrack/manifest.jsonl` and [`data/soundtrack/README.md`](data/soundtrack/README.md). `fetch_audio.py` downloads from the original source pages and writes `credits/ATTRIBUTION.txt`; if a different ffmpeg build changes a converted file's bytes it labels the track `unverified-bytes`, and the app will then reject that file. The WAVs are converted (modified) copies; CC-BY-SA tracks stay share-alike. Uncertain-rights candidates were excluded and are listed there.
+- Gallery audio: CC0 1.0 (5 tracks), CC-BY 3.0 (7), CC-BY 4.0 (4), CC-BY-SA 3.0 (6) and CC-BY-SA 4.0 (2), with per-track source page, licence quote and attribution text in `data/soundtrack/manifest.jsonl` and [`data/soundtrack/README.md`](data/soundtrack/README.md). `fetch_audio.py` downloads from the original source pages and writes `credits/ATTRIBUTION.txt`; if a different ffmpeg build changes a converted file's bytes it labels the track `unverified-bytes`, and the app will then reject that file. The WAVs are converted (modified) copies; CC-BY-SA tracks stay share-alike. Uncertain-rights candidates were excluded and are listed there.
 - INST recordings and the cohort: Wikimedia Commons PD / CC0 / CC-BY / CC-BY-SA, see `data/instrumental/`.
 - Covers80 is used locally for evaluation only and is never in the repo.
 

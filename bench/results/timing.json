@@ -1,0 +1,9 @@
+{
+ "encode_cpu_s_per_audio_min": 0.798,
+ "encoded_audio_s": 337.4825,
+ "search_cpu_s_15s_query_vs_ref": 0.003,
+ "ref_minutes": 5.6,
+ "loadavg_1m": 9.8037109375,
+ "machine": "i386",
+ "threads": 1
+}
