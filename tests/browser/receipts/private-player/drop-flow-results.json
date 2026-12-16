@@ -3,10 +3,10 @@
   "status": "matched",
   "message": "Found where this phrase comes back.",
   "index_version": "coverhunter-8ab82d0-g40/pc2stream-v2/sr22050",
-  "config_hash": "ec0cd0367b748d03",
+  "config_hash": "43098d1e40f900e4",
   "thresholds": {
-   "tau_abs": 1.9395,
-   "tau_strong": 2.9478
+   "tau_abs": 3.2781,
+   "tau_strong": 4.7351
   },
   "searched": 1,
   "pending": [],
@@ -24,7 +24,6 @@
     "start_sec": 3.84,
     "end_sec": 19.2,
     "similarity": 5.67,
-    "raw_similarity": 0.7541,
     "transposition_semitones": 0,
     "key_shift_semitones": 0,
     "key_shift_margin": 0.4115,
@@ -46,7 +45,6 @@
     "start_sec": 3.84,
     "end_sec": 19.2,
     "similarity": 5.67,
-    "raw_similarity": 0.7541,
     "transposition_semitones": 0,
     "key_shift_semitones": 0,
     "key_shift_margin": 0.4115,
@@ -68,7 +66,7 @@
    "variation": 0.0778
   },
   "catalog": 2,
-  "elapsed_ms": 9.91,
+  "elapsed_ms": 10.34,
   "private": true,
   "a": {
    "name": "little_town_snes.wav",
@@ -83,10 +81,10 @@
   "status": "matched",
   "message": "Found where this phrase comes back.",
   "index_version": "coverhunter-8ab82d0-g40/pc2stream-v2/sr22050",
-  "config_hash": "ec0cd0367b748d03",
+  "config_hash": "43098d1e40f900e4",
   "thresholds": {
-   "tau_abs": 1.9395,
-   "tau_strong": 2.9478
+   "tau_abs": 3.2781,
+   "tau_strong": 4.7351
   },
   "searched": 1,
   "pending": [],
@@ -104,7 +102,6 @@
     "start_sec": 98.4,
     "end_sec": 113.28,
     "similarity": 5.732,
-    "raw_similarity": 0.7641,
     "transposition_semitones": 0,
     "key_shift_semitones": 0,
     "key_shift_margin": 0.3749,
@@ -126,7 +123,6 @@
     "start_sec": 98.4,
     "end_sec": 113.28,
     "similarity": 5.732,
-    "raw_similarity": 0.7641,
     "transposition_semitones": 0,
     "key_shift_semitones": 0,
     "key_shift_margin": 0.3749,
@@ -148,7 +144,7 @@
    "variation": 0.0765
   },
   "catalog": 2,
-  "elapsed_ms": 10.92,
+  "elapsed_ms": 11.61,
   "private": true,
   "a": {
    "name": "little_town_snes.mp3",
@@ -163,10 +159,10 @@
   "status": "no_reliable_match",
   "message": "No reliable match in the searched tracks. Try widening the phrase or choosing another one.",
   "index_version": "coverhunter-8ab82d0-g40/pc2stream-v2/sr22050",
-  "config_hash": "ec0cd0367b748d03",
+  "config_hash": "43098d1e40f900e4",
   "thresholds": {
-   "tau_abs": 2.0206,
-   "tau_strong": 2.9857
+   "tau_abs": 3.393,
+   "tau_strong": 4.789
   },
   "searched": 1,
   "pending": [],
@@ -185,7 +181,6 @@
     "start_sec": 0,
     "end_sec": 5.76,
     "similarity": 0.197,
-    "raw_similarity": 0.38,
     "transposition_semitones": 6,
     "key_shift_semitones": 6,
     "key_shift_margin": 0.0035,
@@ -210,7 +205,7 @@
    "variation": 0.0861
   },
   "catalog": 2,
-  "elapsed_ms": 5.91,
+  "elapsed_ms": 5.76,
   "private": true,
   "a": {
    "name": "old_tower_med.wav",
