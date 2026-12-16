@@ -21,7 +21,10 @@ _COHORT = None
 def load() -> np.ndarray:
     global _COHORT
     if _COHORT is None:
-        _COHORT = np.load(ROOT / "data" / "cohort" / f"{COHORT_ID}.npz")["frames"].astype(np.float32)
+        f = ROOT / "data" / "cohort" / f"{COHORT_ID}.npz"
+        if not f.is_file():
+            raise FileNotFoundError(f"{f} is missing: it is built locally, run scripts/fetch_audio.py inst-dev then scripts/build_cohort.py")
+        _COHORT = np.load(f)["frames"].astype(np.float32)
     return _COHORT
 
 

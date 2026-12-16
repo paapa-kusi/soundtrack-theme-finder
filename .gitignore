@@ -14,3 +14,9 @@ dist/
 .cache/
 # Third-party model files are fetched by scripts/fetch_model.py and never committed
 models/
+# Derived from the unlicensed CoverHunter model or fetched on the user's machine: never committed
+data/soundtrack/audio/
+data/instrumental/audio/
+data/soundtrack/frames/
+data/cohort/*.npz
+.cache/

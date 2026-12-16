@@ -3,7 +3,6 @@
   python3 -m theme_finder.cli validate
   python3 -m theme_finder.cli search --track little_town_snes --start 0 --end 16.4
   python3 -m theme_finder.cli eval --out runs/gallery        # annotated pairs, partner-removed and lookalike controls
-  python3 -m theme_finder.cli freeze-frames                  # copy cached encoder frames next to the library
 """
 from __future__ import annotations
 
@@ -104,15 +103,6 @@ def cmd_eval(a) -> int:
     return 0
 
 
-def cmd_freeze_frames(a) -> int:
-    dst = DATA / "frames"; dst.mkdir(exist_ok=True)
-    n = 0
-    for f in list(CACHE.glob(f"*.{ch.ENCODER_TAG}.frames.npy")) + list(CACHE.glob(f"*.{ch.ENCODER_TAG}.*.bg.json")):
-        shutil.copyfile(f, dst / f.name); n += 1
-    print(f"copied {n} frame files to {dst}")
-    return 0
-
-
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="theme_finder.cli")
     ap.add_argument("--config")
@@ -121,9 +111,8 @@ def main(argv=None) -> int:
     s = sub.add_parser("search"); s.add_argument("--track", required=True)
     s.add_argument("--start", type=float, required=True); s.add_argument("--end", type=float, required=True); s.add_argument("--full", action="store_true")
     e = sub.add_parser("eval"); e.add_argument("--out", default="runs/gallery")
-    sub.add_parser("freeze-frames")
     a = ap.parse_args(argv)
-    return {"validate": cmd_validate, "search": cmd_search, "eval": cmd_eval, "freeze-frames": cmd_freeze_frames}[a.cmd](a)
+    return {"validate": cmd_validate, "search": cmd_search, "eval": cmd_eval}[a.cmd](a)
 
 
 if __name__ == "__main__":

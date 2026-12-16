@@ -21,7 +21,8 @@ import numpy as np
 from bench.data import split_recordings, decode, BENCH_HOME, SR
 from bench.metrics import report, partner_index, pick_tau
 from bench import dsp
-from bench.neural import coverhunter as ch
+from theme_finder import coverhunter as ch
+from bench.neural import chunks
 
 OUT = BENCH_HOME / "matrices"
 SEG_W = (20, 30, 45, 60)
@@ -86,13 +87,13 @@ def main(split):
     for i, r in enumerate(recs):
         y = decode(r["path"]); mins += len(y) / SR / 60
         t = cpu(); F = ch.model_input(y); t_cqt += cpu() - t
-        t = cpu(); E135.append(ch.embed_chunks(sess, F, 135, 135)[0]); t_emb["chunk135"] += cpu() - t
+        t = cpu(); E135.append(chunks.embed_chunks(sess, F, 135, 135)[0]); t_emb["chunk135"] += cpu() - t
         t = cpu(); e, h = ch.run(sess, F[None]); t_emb["whole"] += cpu() - t
         Ewhole.append(e[0] / np.linalg.norm(e[0]))
         Hfull.append(h[0] / np.maximum(np.linalg.norm(h[0], axis=1, keepdims=True), 1e-9))
         t_emb["framedtw"] = t_emb["whole"]          # same pass gives both
         for w in SEG_W:
-            t = cpu(); Eseg[w].append(ch.embed_chunks(sess, F, w, w / 2)[0]); t_emb[f"seg{w}"] += cpu() - t
+            t = cpu(); Eseg[w].append(chunks.embed_chunks(sess, F, w, w / 2)[0]); t_emb[f"seg{w}"] += cpu() - t
         # window-protocol excerpts: 30 s at 25/50/75 % of duration, cut from the waveform and encoded alone
         t = cpu()
         for frac in (0.25, 0.5, 0.75):

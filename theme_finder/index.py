@@ -124,7 +124,7 @@ class Index:
         return th
 
     def _session(self):
-        if self._sess is None and ch.ONNX.exists():
+        if self._sess is None and ch.available():
             self._sess = ch.session(threads=2)
         return self._sess
 
