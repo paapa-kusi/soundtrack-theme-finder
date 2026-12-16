@@ -1,0 +1,4 @@
+# raw media stays local; screenshots and JSON receipts are committed
+*.webm
+*.wav
+*.mp3

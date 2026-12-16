@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soundtrack Theme Finder</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="player" tabindex="-1">
+  <header class="top">
+    <h1>Soundtrack Theme Finder</h1>
+    <p id="index-status" class="fine" aria-live="off">Loading library…</p>
+  </header>
+
+  <div class="source" role="group" aria-label="Where the recordings come from">
+    <button id="src-library" class="seg" type="button" aria-pressed="true">Library</button>
+    <button id="src-own" class="seg" type="button" aria-pressed="false">Your own two files</button>
+  </div>
+
+  <section id="lib-pane" class="pane">
+    <label class="pick"><span>Recording</span><select id="track"></select></label>
+    <p id="track-credit" class="fine"></p>
+    <details id="gallery" class="more">
+      <summary>Gallery credits (<span id="gallery-count">0</span> recordings)</summary>
+      <p class="fine">Real, openly licensed game music from OpenGameArt.org. Each line is the credit and license for that recording.</p>
+      <ul id="gallery-list" class="fine gallery"></ul>
+    </details>
+  </section>
+
+  <section id="own-pane" class="pane" aria-labelledby="own-h" hidden>
+    <h2 id="own-h">Drop your own two files</h2>
+    <p id="own-privacy" class="fine">Private. Both files are decoded on this computer and compared by this app's local server at 127.0.0.1, in a temporary folder that is deleted when the comparison ends. Nothing is uploaded, saved or cached. Comparing your own files needs the matching model installed on this computer (see the README quick start); the gallery does not.</p>
+    <div class="drops">
+      <div id="drop-a" class="drop" data-state="empty">
+        <label for="file-a"><span class="drop-title"><b class="chip">A</b> Track A: has the theme</span>
+          <span class="drop-hint">Drop an MP3 or WAV here, or press Enter to choose a file</span></label>
+        <input id="file-a" class="drop-input" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav" aria-describedby="drop-a-status">
+        <p id="drop-a-status" class="drop-status fine">No file yet.</p>
+      </div>
+      <div id="drop-b" class="drop" data-state="empty">
+        <label for="file-b"><span class="drop-title"><b class="chip">B</b> Track B: where it may return</span>
+          <span class="drop-hint">Drop an MP3 or WAV here, or press Enter to choose a file</span></label>
+        <input id="file-b" class="drop-input" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav" aria-describedby="drop-b-status">
+        <p id="drop-b-status" class="drop-status fine">No file yet.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="deck" aria-label="Track A and Track B">
+    <div id="card-a" class="card" data-active="true" data-empty="true">
+      <div class="card-head"><b class="chip">A</b><span id="title-a" class="ttl">No recording</span><span id="dur-a" class="fine"></span></div>
+      <div id="wave-a" class="wave" role="group" aria-label="Track A waveform. Drag to mark the theme, tap to move the playhead.">
+        <canvas id="canvas-a" aria-hidden="true"></canvas>
+        <div id="sel-a" class="sel" aria-hidden="true"></div>
+        <div id="head-a" class="head" aria-hidden="true"></div>
+      </div>
+      <p id="cap-a" class="cap fine"></p>
+    </div>
+    <div id="card-b" class="card" data-active="false" data-empty="true">
+      <div class="card-head"><b class="chip">B</b><span id="title-b" class="ttl">No match yet</span><span id="dur-b" class="fine"></span></div>
+      <div id="wave-b" class="wave" role="group" aria-label="Track B waveform. Tap to move the playhead.">
+        <canvas id="canvas-b" aria-hidden="true"></canvas>
+        <div id="sel-b" class="sel match" aria-hidden="true"></div>
+        <div id="head-b" class="head" aria-hidden="true"></div>
+      </div>
+      <p id="cap-b" class="cap fine"></p>
+    </div>
+  </section>
+  <div class="times"><span id="pos" aria-label="Playhead">0:00.0</span><span id="dur" class="fine"></span></div>
+
+  <fieldset class="span">
+    <legend>Theme in A (seconds)</legend>
+    <label>Start <input id="start" type="number" step="0.1" min="0" inputmode="decimal"></label>
+    <label>End <input id="end" type="number" step="0.1" min="0" inputmode="decimal"></label>
+    <span id="span-len" class="fine"></span>
+  </fieldset>
+
+  <div class="transport">
+    <button id="play" class="btn" type="button" aria-label="Play" aria-keyshortcuts="Space">▶ Play</button>
+    <div id="sides" class="sides" role="group" aria-label="Hear A or B" hidden>
+      <button id="side-a" class="btn side" type="button" aria-pressed="true" aria-keyshortcuts="A"><b>A</b></button>
+      <button id="side-b" class="btn side" type="button" aria-pressed="false" aria-keyshortcuts="B"><b>B</b></button>
+    </div>
+    <button id="loop" class="btn" type="button" aria-pressed="false" aria-keyshortcuts="L">⟲ Loop</button>
+    <button id="find" class="btn primary" type="button" aria-keyshortcuts="F">Find this theme</button>
+  </div>
+
+  <section id="results" class="results" aria-labelledby="res-h" aria-busy="false">
+    <h2 id="res-h" class="sr-only">Result</h2>
+    <div id="res-status" class="status" data-state="idle"><span class="icon" aria-hidden="true">·</span><span class="text">Mark a phrase and press Find this theme.</span></div>
+    <div id="play-status" class="status" data-kind="bad" hidden><span class="icon" aria-hidden="true">⚠</span><span class="text"></span></div>
+    <dl id="metrics" class="metrics" hidden>
+      <div><dt>Key shift</dt><dd id="m-key">–</dd></div>
+      <div><dt>Tempo ratio</dt><dd id="m-tempo">–</dd></div>
+      <div><dt>Match strength</dt><dd id="m-conf">–</dd></div>
+    </dl>
+    <p id="b-credit" class="fine"></p>
+    <div id="res-actions" class="actions"></div>
+  </section>
+
+  <details id="more" class="more">
+    <summary>Details, other matches and shortcuts</summary>
+    <ol id="matches" class="matches"></ol>
+    <div id="closest" hidden><p class="fine">Closest candidates below the z threshold (unreliable):</p><ol id="closest-list" class="fine"></ol></div>
+    <div id="evidence-body" class="fine">Run a search to see the z-score, thresholds and alignment.</div>
+    <p id="find-note" class="fine"></p>
+    <p class="fine">Match strength is a z-score: how many standard deviations the best passage scores above what unrelated music scores against the same recording. It is not a probability, and a look-alike can still pass. A and B keep your place in the phrase using the alignment the search found, so the position is approximate.</p>
+    <h3 class="small-h">Keyboard shortcuts</h3>
+    <p class="fine">They work while focus is on the page or a button, not while you type in a field.</p>
+    <dl id="keys" class="keys">
+      <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
+      <dt><kbd>A</kbd> <kbd>B</kbd></dt><dd>Hear Track A or Track B (after a match)</dd>
+      <dt><kbd>T</kbd></dt><dd>Toggle A and B, keeping play or pause</dd>
+      <dt><kbd>L</kbd></dt><dd>Loop the active phrase</dd>
+      <dt><kbd>F</kbd></dt><dd>Find or compare</dd>
+      <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Set theme start or end at the playhead (A)</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Cancel a running search</dd>
+    </dl>
+    <label class="fine"><input id="keys-on" type="checkbox" checked> Single-key shortcuts</label>
+  </details>
+</main>
+
+<div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="alerter" class="sr-only" role="alert" aria-atomic="true"></div>
+<div id="play-alerter" class="sr-only" role="alert" aria-atomic="true"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

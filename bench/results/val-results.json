@@ -1,0 +1,135 @@
+{
+ "mode": "val",
+ "full_track": [
+  {
+   "method": "DSP: CENS + subseq-DTW",
+   "report": {
+    "val": {
+     "MAP": 0.3655654461392589,
+     "MR1": 19.2375,
+     "P@1": 0.2875,
+     "P@10": 0.475,
+     "n_queries": 80,
+     "tau": 0.9733774811029435,
+     "FPR": 0.05,
+     "TPR": 0.05,
+     "n_neg": 80
+    },
+    "tau": 0.9733774811029435
+   },
+   "cpu_s_per_audio_min_val": 14.034320418786999,
+   "val_file": "dsp-val-e4875ca1",
+   "test_file": null
+  },
+  {
+   "method": "DSP: CENS + Qmax (k=.15, gap=.5, OTI top-3)",
+   "report": {
+    "val": {
+     "MAP": 0.6832403839072965,
+     "MR1": 11.5,
+     "P@1": 0.65,
+     "P@10": 0.725,
+     "n_queries": 80,
+     "tau": 217.50000000000003,
+     "FPR": 0.0375,
+     "TPR": 0.475,
+     "n_neg": 80
+    },
+    "tau": 217.50000000000003
+   },
+   "cpu_s_per_audio_min_val": 2.664240701204795,
+   "val_file": "qmax-val-367fff96",
+   "test_file": null
+  },
+  {
+   "method": "CoverHunter ONNX, whole-track embedding",
+   "report": {
+    "val": {
+     "MAP": 0.9496527777777779,
+     "MR1": 1.35,
+     "P@1": 0.925,
+     "P@10": 0.9875,
+     "n_queries": 80,
+     "tau": 0.8524124026298524,
+     "FPR": 0.05,
+     "TPR": 0.825,
+     "n_neg": 80
+    },
+    "tau": 0.8524124026298524
+   },
+   "cpu_s_per_audio_min_val": 2.253223317109691,
+   "val_file": "neural-coverhunter-whole-val-67ede583",
+   "test_file": null
+  },
+  {
+   "method": "CoverHunter ONNX, 135 s chunks (official rule)",
+   "report": {
+    "val": {
+     "MAP": 0.9343870192307693,
+     "MR1": 1.6625,
+     "P@1": 0.9125,
+     "P@10": 0.975,
+     "n_queries": 80,
+     "tau": 0.849813222885132,
+     "FPR": 0.05,
+     "TPR": 0.85,
+     "n_neg": 80
+    },
+    "tau": 0.849813222885132
+   },
+   "cpu_s_per_audio_min_val": 2.207113848031768,
+   "val_file": "neural-coverhunter-chunk135-val-f46a0eed",
+   "test_file": null
+  },
+  {
+   "method": "CoverHunter ONNX, frame-DTW (passage-capable)",
+   "report": {
+    "val": {
+     "MAP": 0.9214732142857143,
+     "MR1": 1.35,
+     "P@1": 0.8875,
+     "P@10": 1.0,
+     "n_queries": 80,
+     "tau": 0.7050645252068839,
+     "FPR": 0.05,
+     "TPR": 0.8125,
+     "n_neg": 80
+    },
+    "tau": 0.7050645252068839
+   },
+   "cpu_s_per_audio_min_val": 2.5579534306275282,
+   "val_file": "neural-coverhunter-framedtw-val-1e1f8e17",
+   "test_file": null
+  }
+ ],
+ "window": [
+  {
+   "method": "DSP window: Qmax",
+   "val": {
+    "P@1": 0.5,
+    "MAP": 0.5601735971426283,
+    "MR1": 15.5625,
+    "tau": 51.00000000000001,
+    "FPR": 0.041666666666666664,
+    "TPR": 0.36666666666666664,
+    "n_queries": 240
+   },
+   "val_file": "win-qmax-val-4baac539"
+  },
+  {
+   "method": "CoverHunter window: frame-DTW",
+   "val": {
+    "P@1": 0.8,
+    "MAP": 0.8306523773121768,
+    "MR1": 4.420833333333333,
+    "tau": 0.5748119354248048,
+    "FPR": 0.05,
+    "TPR": 0.6541666666666667,
+    "n_queries": 240
+   },
+   "val_file": "neural-coverhunter-win-framedtw-val-c949bf72"
+  }
+ ],
+ "when": "2026-12-11T15:51:13",
+ "commit": "4ed71e7"
+}

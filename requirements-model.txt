@@ -1,0 +1,10 @@
+# One-time model export (scripts/fetch_model.py). Tested in a fresh Python 3.11 venv on an Intel Mac.
+# torch 2.2.2 is the last release with Intel-macOS wheels (it needs numpy<2). Newer torch is fine on other platforms.
+# CoverHunter's pinned source imports typeguard.check_argument_types, which typeguard 3 and later removed.
+torch==2.2.2
+numpy<2
+onnx>=1.15,<1.18
+protobuf>=4.25,<6
+typeguard<3
+pyyaml
+gdown

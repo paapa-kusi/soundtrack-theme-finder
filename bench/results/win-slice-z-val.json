@@ -1,0 +1,23 @@
+{
+ "split": "val",
+ "recipe": "win-slice + cohort z (30 s)",
+ "tau_source": "INST-dev, retrieval_config.json",
+ "z": {
+  "P@1": 0.8875,
+  "MAP": 0.9164271947496263,
+  "MR1": 1.7,
+  "tau": 2.074,
+  "FPR": 0.07083333333333333,
+  "TPR": 0.7916666666666666,
+  "n_queries": 240
+ },
+ "raw_same_matrix": {
+  "P@1": 0.8791666666666667,
+  "MAP": 0.9115945929617226,
+  "MR1": 1.775,
+  "tau": 0.5997360944747926,
+  "FPR": 0.05,
+  "TPR": 0.7875,
+  "n_queries": 240
+ }
+}

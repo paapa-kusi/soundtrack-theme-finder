@@ -11,3 +11,12 @@ dist/
 .pytest_cache/
 # Audio caches and large generated files are listed by the data lane in data/README.md
 .DS_Store
+.cache/
+# Third-party model files are fetched by scripts/fetch_model.py and never committed
+models/
+# Derived from the unlicensed CoverHunter model or fetched on the user's machine: never committed
+data/soundtrack/audio/
+data/instrumental/audio/
+data/soundtrack/frames/
+data/cohort/*.npz
+.cache/

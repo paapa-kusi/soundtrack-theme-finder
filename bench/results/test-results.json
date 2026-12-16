@@ -1,0 +1,268 @@
+{
+ "mode": "test",
+ "full_track": [
+  {
+   "method": "DSP: CENS + subseq-DTW",
+   "report": {
+    "val": {
+     "MAP": 0.3655654461392589,
+     "MR1": 19.2375,
+     "P@1": 0.2875,
+     "P@10": 0.475,
+     "n_queries": 80,
+     "tau": 0.9733774811029435,
+     "FPR": 0.05,
+     "TPR": 0.05,
+     "n_neg": 80
+    },
+    "tau": 0.9733774811029435,
+    "test": {
+     "MAP": 0.3162075889757899,
+     "MR1": 22.225,
+     "P@1": 0.225,
+     "P@10": 0.475,
+     "n_queries": 80,
+     "tau": 0.9733774811029435,
+     "FPR": 0.0625,
+     "TPR": 0.0,
+     "n_neg": 80
+    }
+   },
+   "cpu_s_per_audio_min_val": 14.034320418786999,
+   "val_file": "dsp-val-e4875ca1",
+   "test_file": "dsp-test-86ecc9a9"
+  },
+  {
+   "method": "DSP: CENS + Qmax (k=.15, gap=.5, OTI top-3)",
+   "report": {
+    "val": {
+     "MAP": 0.6832403839072965,
+     "MR1": 11.5,
+     "P@1": 0.65,
+     "P@10": 0.725,
+     "n_queries": 80,
+     "tau": 217.50000000000003,
+     "FPR": 0.0375,
+     "TPR": 0.475,
+     "n_neg": 80
+    },
+    "tau": 217.50000000000003,
+    "test": {
+     "MAP": 0.5876487339736342,
+     "MR1": 12.65,
+     "P@1": 0.5375,
+     "P@10": 0.675,
+     "n_queries": 80,
+     "tau": 217.50000000000003,
+     "FPR": 0.05,
+     "TPR": 0.45,
+     "n_neg": 80
+    }
+   },
+   "cpu_s_per_audio_min_val": 2.664240701204795,
+   "val_file": "qmax-val-367fff96",
+   "test_file": "qmax-test-b169edbd"
+  },
+  {
+   "method": "DSP: CQT-chroma + Qmax (NumPy, shipped form)",
+   "report": {
+    "val": {
+     "MAP": 0.6758443793063889,
+     "MR1": 7.2875,
+     "P@1": 0.6,
+     "P@10": 0.825,
+     "n_queries": 80,
+     "tau": 258.00000000000006,
+     "FPR": 0.05,
+     "TPR": 0.45,
+     "n_neg": 80
+    },
+    "tau": 258.00000000000006,
+    "test": {
+     "MAP": 0.6273151578353793,
+     "MR1": 11.5125,
+     "P@1": 0.575,
+     "P@10": 0.6875,
+     "n_queries": 80,
+     "tau": 258.00000000000006,
+     "FPR": 0.0,
+     "TPR": 0.425,
+     "n_neg": 80
+    }
+   },
+   "cpu_s_per_audio_min_val": 8.593505350465314,
+   "val_file": "qmaxcqt-val-658cf666",
+   "test_file": "qmaxcqt-test-1b6cf477"
+  },
+  {
+   "method": "CoverHunter ONNX, whole-track embedding",
+   "report": {
+    "val": {
+     "MAP": 0.9496527777777779,
+     "MR1": 1.35,
+     "P@1": 0.925,
+     "P@10": 0.9875,
+     "n_queries": 80,
+     "tau": 0.8524124026298524,
+     "FPR": 0.05,
+     "TPR": 0.825,
+     "n_neg": 80
+    },
+    "tau": 0.8524124026298524,
+    "test": {
+     "MAP": 0.9487083333333335,
+     "MR1": 2.2625,
+     "P@1": 0.9375,
+     "P@10": 0.975,
+     "n_queries": 80,
+     "tau": 0.8524124026298524,
+     "FPR": 0.075,
+     "TPR": 0.825,
+     "n_neg": 80
+    }
+   },
+   "cpu_s_per_audio_min_val": 2.253223317109691,
+   "val_file": "neural-coverhunter-whole-val-67ede583",
+   "test_file": "neural-coverhunter-whole-test-7a479211"
+  },
+  {
+   "method": "CoverHunter ONNX, 135 s chunks (official rule)",
+   "report": {
+    "val": {
+     "MAP": 0.9343870192307693,
+     "MR1": 1.6625,
+     "P@1": 0.9125,
+     "P@10": 0.975,
+     "n_queries": 80,
+     "tau": 0.849813222885132,
+     "FPR": 0.05,
+     "TPR": 0.85,
+     "n_neg": 80
+    },
+    "tau": 0.849813222885132,
+    "test": {
+     "MAP": 0.9360069444444445,
+     "MR1": 2.1625,
+     "P@1": 0.9125,
+     "P@10": 0.975,
+     "n_queries": 80,
+     "tau": 0.849813222885132,
+     "FPR": 0.15,
+     "TPR": 0.8375,
+     "n_neg": 80
+    }
+   },
+   "cpu_s_per_audio_min_val": 2.207113848031768,
+   "val_file": "neural-coverhunter-chunk135-val-f46a0eed",
+   "test_file": "neural-coverhunter-chunk135-test-8cedbbbd"
+  },
+  {
+   "method": "CoverHunter ONNX, frame-DTW (passage-capable)",
+   "report": {
+    "val": {
+     "MAP": 0.9214732142857143,
+     "MR1": 1.35,
+     "P@1": 0.8875,
+     "P@10": 1.0,
+     "n_queries": 80,
+     "tau": 0.7050645252068839,
+     "FPR": 0.05,
+     "TPR": 0.8125,
+     "n_neg": 80
+    },
+    "tau": 0.7050645252068839,
+    "test": {
+     "MAP": 0.9441285310734463,
+     "MR1": 2.7125,
+     "P@1": 0.9125,
+     "P@10": 0.975,
+     "n_queries": 80,
+     "tau": 0.7050645252068839,
+     "FPR": 0.075,
+     "TPR": 0.775,
+     "n_neg": 80
+    }
+   },
+   "cpu_s_per_audio_min_val": 2.5579534306275282,
+   "val_file": "neural-coverhunter-framedtw-val-1e1f8e17",
+   "test_file": "neural-coverhunter-framedtw-test-866e2301"
+  }
+ ],
+ "window": [
+  {
+   "method": "DSP window: Qmax",
+   "val": {
+    "P@1": 0.5,
+    "MAP": 0.5601735971426283,
+    "MR1": 15.5625,
+    "tau": 51.00000000000001,
+    "FPR": 0.041666666666666664,
+    "TPR": 0.36666666666666664,
+    "n_queries": 240
+   },
+   "val_file": "win-qmax-val-4baac539",
+   "test": {
+    "P@1": 0.4125,
+    "MAP": 0.4793344463152928,
+    "MR1": 15.941666666666666,
+    "tau": 51.00000000000001,
+    "FPR": 0.04583333333333333,
+    "TPR": 0.2625,
+    "n_queries": 240
+   },
+   "test_file": "win-qmax-test-48a85fa8"
+  },
+  {
+   "method": "CoverHunter window: frame-DTW",
+   "val": {
+    "P@1": 0.8,
+    "MAP": 0.8306523773121768,
+    "MR1": 4.420833333333333,
+    "tau": 0.5748119354248048,
+    "FPR": 0.05,
+    "TPR": 0.6541666666666667,
+    "n_queries": 240
+   },
+   "val_file": "neural-coverhunter-win-framedtw-val-c949bf72",
+   "test": {
+    "P@1": 0.7916666666666666,
+    "MAP": 0.8262041000383167,
+    "MR1": 5.066666666666666,
+    "tau": 0.5748119354248048,
+    "FPR": 0.0875,
+    "TPR": 0.6708333333333333,
+    "n_queries": 240
+   },
+   "test_file": "neural-coverhunter-win-framedtw-test-ea466408"
+  }
+ ],
+ "when": "2026-12-11T17:34:42",
+ "commit": "a078904",
+ "paired_bootstrap_vs_qmax": {
+  "DSP: CENS + subseq-DTW": [
+   -0.3930472407279431,
+   -0.15188549867654788,
+   -0.2714411449978443
+  ],
+  "DSP: CQT-chroma + Qmax (NumPy, shipped form)": [
+   -0.04204271443670871,
+   0.12930188537483803,
+   0.039666423861745126
+  ],
+  "CoverHunter ONNX, whole-track embedding": [
+   0.22578967678753498,
+   0.49999974815502984,
+   0.36105959935969933
+  ],
+  "CoverHunter ONNX, 135 s chunks (official rule)": [
+   0.21908139915012245,
+   0.48314669370078533,
+   0.3483582104708104
+  ],
+  "CoverHunter ONNX, frame-DTW (passage-capable)": [
+   0.22280690355453345,
+   0.4928785451506274,
+   0.35647979709981215
+  ]
+ }
+}

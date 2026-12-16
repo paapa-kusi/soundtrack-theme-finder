@@ -1,0 +1,4 @@
+PASS regression setup: Find matched and compare is open on A {"status":"matched","active":"A"}
+PASS (a) ruler follows the active side at once after an A/B switch (paused and playing) {"sync_after_click":"B 0:03.8 · 0% through the phrase","expected_B_span":[3.84,19.2],"frames":41,"bad_frames":0,"first_frame":"A 0:00.1 · 1% through the phrase"}
+PASS (b) announcement advertises a B shortcut only if pressing B works {"said":"Strong match in The Adventure Begins at 0:03.8, same key, about 1.1× faster. 1 more in details. Press B to hear it.","followed":{"active":"B","playing":true}}
+PASS (b) with shortcuts off the announcement does not advertise a key {"said":"Strong match in The Adventure Begins at 0:03.8, same key, about 1.1× faster. 1 more in details. Use the B button to hear it."}

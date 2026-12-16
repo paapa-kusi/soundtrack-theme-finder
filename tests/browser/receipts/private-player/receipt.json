@@ -1,0 +1,912 @@
+{
+ "candidate_revision": "2bb5a1c8687be9431cedaeb9df1e831dbebb3796",
+ "dirty_outside_receipts": false,
+ "command": "node tests/browser/private-player.mjs tests/browser/receipts/private-player",
+ "env": "PATH=$HOME/Projects/soundtrack-theme-finder-bench/.venv/bin:$PATH STF_MODEL=$HOME/Projects/soundtrack-theme-finder-bench/models/coverhunter.onnx; audio prepared with python3 -m theme_finder.prepare --source-dir $HOME/Projects/soundtrack-theme-finder-bench/library",
+ "data": "data/soundtrack gallery WAVs; MP3s transcoded from the same WAVs with ffmpeg libmp3lame -q:a 4",
+ "scope": "cold: fresh server, empty feature cache, fresh browser. pair_01 is MIDI-derived (time tolerance asserted); the unrelated-pair abstention check is allowed to fail and is reported. No human listened; headless Chromium plays to a null sink.",
+ "all_ok_excluding_allowed_to_fail": true,
+ "all_ok_including_allowed_to_fail": true,
+ "allowed_to_fail": [
+  "own unrelated pair: engine abstains on old_tower_med vs airship_orch (ALLOWED TO FAIL: a match here is an observed false accept)"
+ ],
+ "observations": {
+  "own_unrelated_pair": {
+   "a": [
+    "old_tower_med",
+    12,
+    24
+   ],
+   "b": "airship_orch",
+   "status": "no_reliable_match",
+   "thresholds": {
+    "tau_abs": 3.393,
+    "tau_strong": 4.789
+   },
+   "admitted": [],
+   "top_candidate": {
+    "track_id": "b",
+    "title": "airship_orch.wav",
+    "start_sec": 0,
+    "end_sec": 5.76,
+    "similarity": 0.197,
+    "transposition_semitones": 6,
+    "key_shift_semitones": 6,
+    "key_shift_margin": 0.0035,
+    "tempo_ratio": 2.083,
+    "alignment_ratio": 0.48,
+    "attribution": "",
+    "dup_group": "b",
+    "rank": 1,
+    "gate_failures": [
+     "similarity below admission threshold",
+     "implausible tempo change"
+    ],
+    "admitted": false,
+    "strength": "below_threshold"
+   }
+  }
+ },
+ "checks": [
+  {
+   "name": "regression setup: Find matched and compare is open on A",
+   "ok": true,
+   "detail": {
+    "status": "matched",
+    "active": "A"
+   }
+  },
+  {
+   "name": "(a) ruler follows the active side at once after an A/B switch (paused and playing)",
+   "ok": true,
+   "detail": {
+    "sync_after_click": "B 0:03.8 · 0% through the phrase",
+    "expected_B_span": [
+     3.84,
+     19.2
+    ],
+    "frames": 41,
+    "bad_frames": 0,
+    "first_frame": "A 0:00.1 · 1% through the phrase"
+   }
+  },
+  {
+   "name": "(b) announcement advertises a B shortcut only if pressing B works",
+   "ok": true,
+   "detail": {
+    "said": "Strong match in The Adventure Begins at 0:03.8, same key, about 1.1× faster. 1 more in details. Press B to hear it.",
+    "followed": {
+     "active": "B",
+     "playing": true
+    }
+   }
+  },
+  {
+   "name": "(b) with shortcuts off the announcement does not advertise a key",
+   "ok": true,
+   "detail": {
+    "said": "Strong match in The Adventure Begins at 0:03.8, same key, about 1.1× faster. 1 more in details. Use the B button to hear it."
+   }
+  },
+  {
+   "name": "library: pair_01 top match is in the same family (little_town) and inside the score-derived span",
+   "ok": true,
+   "detail": {
+    "status": "matched",
+    "track": "little_town_orch",
+    "span": [
+     3.84,
+     19.2
+    ],
+    "z": 5.67,
+    "strength": "strong"
+   }
+  },
+  {
+   "name": "library: key shift, tempo ratio and match strength (z-score) shown from the engine's fields",
+   "ok": true,
+   "detail": {
+    "shown": {
+     "key": "0 semitonesB is same key",
+     "tempo": "1.07×B plays at about 1.1× faster",
+     "conf": "Strong · z 5.67z-score above background; admitted from z 3.28, strong from z 4.74",
+     "hidden": false
+    },
+    "engine": {
+     "key_shift_semitones": 0,
+     "tempo_ratio": 1.068,
+     "similarity": 5.67,
+     "strength": "strong"
+    }
+   }
+  },
+  {
+   "name": "library: Track A and Track B waveforms are both visible",
+   "ok": true,
+   "detail": {
+    "visible": [
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "name": "library: highlight pixels map to the reported spans within 0.25 s (A motif, B recurrence)",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "worst_err_s": 0.01,
+    "err_s": {
+     "a0": 0,
+     "a1": -0.005,
+     "b0": -0.002,
+     "b1": -0.01
+    },
+    "px_per_s": {
+     "a": 2.02,
+     "b": 1.72
+    },
+    "spans": {
+     "A": [
+      0,
+      16.4
+     ],
+     "B": [
+      3.84,
+      19.2
+     ]
+    },
+    "waveform_ink_pixels": {
+     "a": 18350,
+     "b": 9112
+    }
+   }
+  },
+  {
+   "name": "library: after A/B keys and T, Web Audio output is non-silent inside the A span and the B span",
+   "ok": true,
+   "detail": {
+    "label": "library",
+    "mode": "keys",
+    "sides": {
+     "B": {
+      "ok": true,
+      "span": [
+       3.84,
+       19.2
+      ],
+      "pos_first_last": [
+       4.34,
+       5.45
+      ],
+      "analyser_rms_max": 0.0671,
+      "analyser_rms_samples": [
+       0.0671,
+       0.0383,
+       0.0441,
+       0.0512,
+       0.0462,
+       0.0607,
+       0.0473,
+       0.0298,
+       0.0617,
+       0.0252
+      ],
+      "decoded_buffer_rms_in_span": 0.0465
+     },
+     "A": {
+      "ok": true,
+      "span": [
+       0,
+       16.4
+      ],
+      "pos_first_last": [
+       2.25,
+       3.34
+      ],
+      "analyser_rms_max": 0.1469,
+      "analyser_rms_samples": [
+       0.0829,
+       0.1072,
+       0.0707,
+       0.073,
+       0.079,
+       0.1469,
+       0.119,
+       0.1387,
+       0.1281,
+       0.1175
+      ],
+      "decoded_buffer_rms_in_span": 0.098
+     }
+    },
+    "t_key": {
+     "from": "A",
+     "to": "B",
+     "playing": true
+    },
+    "ok": true,
+    "playhead": {
+     "err_s": 0.008,
+     "inactive_head_visible": false
+    }
+   }
+  },
+  {
+   "name": "library: loop wraps inside the matched phrase",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "loop": true,
+    "parked_at": 18.4,
+    "after_2_2s": 5.25,
+    "span": [
+     3.84,
+     19.2
+    ]
+   }
+  },
+  {
+   "name": "own: two empty drop zones, Compare disabled until both files are in",
+   "ok": true,
+   "detail": {
+    "lib": true,
+    "own": true,
+    "findDisabled": true,
+    "text": "Drop Track A and Track B to compare them."
+   }
+  },
+  {
+   "name": "own: drop zone is keyboard operable (Enter opens the picker) with a visible focus ring",
+   "ok": true,
+   "detail": {
+    "within": true,
+    "outline": "solid",
+    "width": "3px"
+   }
+  },
+  {
+   "name": "own WAV pair (same family): match found in B inside the score-derived span",
+   "ok": true,
+   "detail": {
+    "span": [
+     3.84,
+     19.2
+    ],
+    "key": 0,
+    "tempo": 1.068,
+    "z": 5.67,
+    "strength": "strong",
+    "request_ms": 8682
+   }
+  },
+  {
+   "name": "own: states go decoding -> ready -> indexing -> match",
+   "ok": true,
+   "detail": {
+    "log": [
+     "idle",
+     "decoding",
+     "idle",
+     "idle",
+     "decoding",
+     "ready",
+     "ready",
+     "indexing",
+     "match"
+    ]
+   }
+  },
+  {
+   "name": "own: key shift, tempo ratio and match strength (z-score) shown",
+   "ok": true,
+   "detail": {
+    "key": "0 semitonesB is same key",
+    "tempo": "1.07×B plays at about 1.1× faster",
+    "conf": "Strong · z 5.67z-score above background; admitted from z 3.28, strong from z 4.74"
+   }
+  },
+  {
+   "name": "own: highlight pixels map to the reported spans within 0.25 s",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "worst_err_s": 0.01,
+    "err_s": {
+     "a0": 0,
+     "a1": -0.005,
+     "b0": -0.002,
+     "b1": -0.01
+    },
+    "px_per_s": {
+     "a": 2.02,
+     "b": 1.72
+    },
+    "spans": {
+     "A": [
+      0,
+      16.4
+     ],
+     "B": [
+      3.84,
+      19.2
+     ]
+    },
+    "waveform_ink_pixels": {
+     "a": 18456,
+     "b": 9064
+    }
+   }
+  },
+  {
+   "name": "own: Web Audio output non-silent inside the A span and the B span after toggling",
+   "ok": true,
+   "detail": {
+    "label": "own WAV",
+    "mode": "keys",
+    "sides": {
+     "B": {
+      "ok": true,
+      "span": [
+       3.84,
+       19.2
+      ],
+      "pos_first_last": [
+       4.35,
+       5.44
+      ],
+      "analyser_rms_max": 0.067,
+      "analyser_rms_samples": [
+       0.067,
+       0.039,
+       0.0441,
+       0.0512,
+       0.0462,
+       0.0607,
+       0.0473,
+       0.0308,
+       0.0602,
+       0.026
+      ],
+      "decoded_buffer_rms_in_span": 0.0465
+     },
+     "A": {
+      "ok": true,
+      "span": [
+       0,
+       16.4
+      ],
+      "pos_first_last": [
+       2.23,
+       3.34
+      ],
+      "analyser_rms_max": 0.1311,
+      "analyser_rms_samples": [
+       0.0856,
+       0.1166,
+       0.08,
+       0.069,
+       0.0757,
+       0.1311,
+       0.1221,
+       0.1268,
+       0.1268,
+       0.1114
+      ],
+      "decoded_buffer_rms_in_span": 0.098
+     }
+    },
+    "t_key": {
+     "from": "A",
+     "to": "B",
+     "playing": true
+    },
+    "ok": true,
+    "playhead": {
+     "err_s": 0.006,
+     "inactive_head_visible": false
+    }
+   }
+  },
+  {
+   "name": "own MP3 pair (same family): match found in B inside the score-derived span",
+   "ok": true,
+   "detail": {
+    "mp3": [
+     98.4,
+     113.28,
+     5.732
+    ],
+    "wav": [
+     3.84,
+     19.2,
+     5.67
+    ]
+   }
+  },
+  {
+   "name": "own MP3 pair: audio non-silent in both spans",
+   "ok": true,
+   "detail": {
+    "label": "own MP3",
+    "mode": "keys",
+    "sides": {
+     "B": {
+      "ok": true,
+      "span": [
+       98.4,
+       113.28
+      ],
+      "pos_first_last": [
+       98.91,
+       100.01
+      ],
+      "analyser_rms_max": 0.0711,
+      "analyser_rms_samples": [
+       0.04,
+       0.044,
+       0.0551,
+       0.0457,
+       0.0711,
+       0.0463,
+       0.0383,
+       0.0515,
+       0.024,
+       0.0204
+      ],
+      "decoded_buffer_rms_in_span": 0.0465
+     },
+     "A": {
+      "ok": true,
+      "span": [
+       0,
+       16.4
+      ],
+      "pos_first_last": [
+       2.25,
+       3.35
+      ],
+      "analyser_rms_max": 0.1548,
+      "analyser_rms_samples": [
+       0.0841,
+       0.1071,
+       0.0709,
+       0.0792,
+       0.0799,
+       0.1548,
+       0.1215,
+       0.1461,
+       0.1281,
+       0.1196
+      ],
+      "decoded_buffer_rms_in_span": 0.098
+     }
+    },
+    "t_key": {
+     "from": "A",
+     "to": "B",
+     "playing": true
+    },
+    "ok": true,
+    "playhead": {
+     "err_s": 0.008,
+     "inactive_head_visible": false
+    }
+   }
+  },
+  {
+   "name": "own unrelated pair: the page shows the engine's answer faithfully (match opens A/B, no-match offers none)",
+   "ok": true,
+   "detail": {
+    "text": "No reliable match: the theme you marked in A does not come back in B. The closest candidate scored below the z threshold.",
+    "state": "no-match",
+    "sidesHidden": true,
+    "conf": "Not reliable · z 0.20z-score above background; z 3.39 needed",
+    "status": "no_reliable_match"
+   }
+  },
+  {
+   "name": "own unrelated pair: engine abstains on old_tower_med vs airship_orch (ALLOWED TO FAIL: a match here is an observed false accept)",
+   "ok": true,
+   "detail": {
+    "a": [
+     "old_tower_med",
+     12,
+     24
+    ],
+    "b": "airship_orch",
+    "status": "no_reliable_match",
+    "thresholds": {
+     "tau_abs": 3.393,
+     "tau_strong": 4.789
+    },
+    "admitted": [],
+    "top_candidate": {
+     "track_id": "b",
+     "title": "airship_orch.wav",
+     "start_sec": 0,
+     "end_sec": 5.76,
+     "similarity": 0.197,
+     "transposition_semitones": 6,
+     "key_shift_semitones": 6,
+     "key_shift_margin": 0.0035,
+     "tempo_ratio": 2.083,
+     "alignment_ratio": 0.48,
+     "attribution": "",
+     "dup_group": "b",
+     "rank": 1,
+     "gate_failures": [
+      "similarity below admission threshold",
+      "implausible tempo change"
+     ],
+     "admitted": false,
+     "strength": "below_threshold"
+    }
+   }
+  },
+  {
+   "name": "own: unsupported (notes.txt) and corrupt (broken.mp3) files are reported distinctly and keep the loaded file",
+   "ok": true,
+   "detail": {
+    "uns": {
+     "text": "“notes.txt” was not loaded. This is not an MP3 or WAV file. Track B is still airship_orch.wav.",
+     "reason": "unsupported",
+     "drop": "notes.txt: This is not an MP3 or WAV file. Track B is still airship_orch.wav.",
+     "titleB": "airship_orch.wav"
+    },
+    "cor": {
+     "text": "“broken.mp3” was not loaded. It could not be decoded. The file may be damaged, truncated or not really audio. Track B is still airship_orch.wav.",
+     "reason": "corrupt",
+     "titleB": "airship_orch.wav"
+    },
+    "before": [
+     "own:a",
+     "own:b"
+    ]
+   }
+  },
+  {
+   "name": "server: unsupported/corrupt rejected from bytes; forged Host/Origin refused; CSP limits the page to its own origin",
+   "ok": true,
+   "detail": {
+    "unsupported": [
+     "unsupported_file",
+     "unsupported",
+     "a"
+    ],
+    "corrupt": [
+     "unsupported_file",
+     "corrupt",
+     "a"
+    ],
+    "forged_host": 403,
+    "forged_origin": 403,
+    "csp": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+   }
+  },
+  {
+   "name": "own: no request left 127.0.0.1, the server's temp dir is empty, the shared cache gained no entry",
+   "ok": true,
+   "detail": {
+    "requests": 119,
+    "foreign": [],
+    "temp_dir_entries": [],
+    "cache_before": 72,
+    "cache_after": 72
+   }
+  },
+  {
+   "name": "own: a failed comparison is its own state (not no-match, not unsupported) with an alert and Retry",
+   "ok": true,
+   "detail": {
+    "text": "Comparison failed. This is a problem with the app, not with your files. Error id: dde220be.",
+    "alert": "Comparison failed. This is a problem with the app, not with your files. Error id: dde220be.",
+    "retry": [
+     "Retry search"
+    ]
+   }
+  },
+  {
+   "name": "own: six visibly distinct states (decoding, indexing, match, no reliable match, unsupported/corrupt, failure)",
+   "ok": true,
+   "detail": {
+    "decoding": "◌Decoding “broken.mp3” on this computer…",
+    "indexing": "◌Indexing: analysing both files on this computer. This can take up to ",
+    "match": "✓Strong match in little_town_orch.mp3 at 1:38.4, same key, about 1.1× ",
+    "no-match": "○No reliable match: the theme you marked in A does not come back in B.",
+    "unsupported": "⚠“broken.mp3” was not loaded. It could not be decoded. The file may be",
+    "failed": "✕Comparison failed. This is a problem with the app, not with your file"
+   }
+  },
+  {
+   "name": "phone: library match equals desktop",
+   "ok": true,
+   "detail": {
+    "first": [
+     "little_town_orch",
+     3.84
+    ]
+   }
+  },
+  {
+   "name": "phone: highlight pixels map to the reported spans within 0.25 s",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "worst_err_s": 0.012,
+    "err_s": {
+     "a0": 0,
+     "a1": -0.006,
+     "b0": -0.006,
+     "b1": -0.012
+    },
+    "px_per_s": {
+     "a": 2.01,
+     "b": 1.71
+    },
+    "spans": {
+     "A": [
+      0,
+      16.4
+     ],
+     "B": [
+      3.84,
+      19.2
+     ]
+    },
+    "waveform_ink_pixels": {
+     "a": 51748,
+     "b": 26298
+    }
+   }
+  },
+  {
+   "name": "phone: A and B buttons play non-silent audio inside both spans",
+   "ok": true,
+   "detail": {
+    "label": "phone library",
+    "mode": "buttons",
+    "sides": {
+     "B": {
+      "ok": true,
+      "span": [
+       3.84,
+       19.2
+      ],
+      "pos_first_last": [
+       4.34,
+       5.44
+      ],
+      "analyser_rms_max": 0.0671,
+      "analyser_rms_samples": [
+       0.0671,
+       0.0383,
+       0.0441,
+       0.0512,
+       0.0462,
+       0.0607,
+       0.0473,
+       0.0298,
+       0.0617,
+       0.026
+      ],
+      "decoded_buffer_rms_in_span": 0.0465
+     },
+     "A": {
+      "ok": true,
+      "span": [
+       0,
+       16.4
+      ],
+      "pos_first_last": [
+       2.31,
+       3.41
+      ],
+      "analyser_rms_max": 0.1369,
+      "analyser_rms_samples": [
+       0.09,
+       0.086,
+       0.0536,
+       0.0699,
+       0.0861,
+       0.1273,
+       0.1126,
+       0.1307,
+       0.1068,
+       0.1369
+      ],
+      "decoded_buffer_rms_in_span": 0.098
+     }
+    },
+    "ok": true,
+    "playhead": {
+     "err_s": 0.004,
+     "inactive_head_visible": false
+    }
+   }
+  },
+  {
+   "name": "phone: own WAV pair matches inside the score-derived span as on desktop",
+   "ok": true,
+   "detail": {
+    "first": [
+     3.84,
+     19.2
+    ]
+   }
+  },
+  {
+   "name": "phone: own-file highlight pixels map to the reported spans within 0.25 s",
+   "ok": true,
+   "detail": {
+    "ok": true,
+    "worst_err_s": 0.012,
+    "err_s": {
+     "a0": 0,
+     "a1": -0.006,
+     "b0": -0.006,
+     "b1": -0.012
+    },
+    "px_per_s": {
+     "a": 2.01,
+     "b": 1.71
+    },
+    "spans": {
+     "A": [
+      0,
+      16.4
+     ],
+     "B": [
+      3.84,
+      19.2
+     ]
+    },
+    "waveform_ink_pixels": {
+     "a": 52008,
+     "b": 26190
+    }
+   }
+  },
+  {
+   "name": "phone: own-file A/B buttons play non-silent audio inside both spans",
+   "ok": true,
+   "detail": {
+    "label": "phone own",
+    "mode": "buttons",
+    "sides": {
+     "B": {
+      "ok": true,
+      "span": [
+       3.84,
+       19.2
+      ],
+      "pos_first_last": [
+       4.35,
+       5.45
+      ],
+      "analyser_rms_max": 0.067,
+      "analyser_rms_samples": [
+       0.067,
+       0.039,
+       0.0435,
+       0.0512,
+       0.0462,
+       0.0607,
+       0.0473,
+       0.0298,
+       0.0617,
+       0.0252
+      ],
+      "decoded_buffer_rms_in_span": 0.0465
+     },
+     "A": {
+      "ok": true,
+      "span": [
+       0,
+       16.4
+      ],
+      "pos_first_last": [
+       2.29,
+       3.39
+      ],
+      "analyser_rms_max": 0.1415,
+      "analyser_rms_samples": [
+       0.0854,
+       0.0879,
+       0.0587,
+       0.0775,
+       0.0875,
+       0.1375,
+       0.114,
+       0.1366,
+       0.114,
+       0.1415
+      ],
+      "decoded_buffer_rms_in_span": 0.098
+     }
+    },
+    "ok": true,
+    "playhead": {
+     "err_s": 0.004,
+     "inactive_head_visible": false
+    }
+   }
+  },
+  {
+   "name": "desktop_cold: no horizontal overflow, one Play/Pause, Find above the fold",
+   "ok": true,
+   "detail": {
+    "overflow": false,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "transports": 1,
+    "findBottom": 520.21875,
+    "innerHeight": 800
+   }
+  },
+  {
+   "name": "phone_cold: no horizontal overflow, one Play/Pause, Find above the fold",
+   "ok": true,
+   "detail": {
+    "overflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "transports": 1,
+    "findBottom": 762,
+    "innerHeight": 844
+   }
+  },
+  {
+   "name": "phone_matched: no horizontal overflow, one Play/Pause",
+   "ok": true,
+   "detail": {
+    "overflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "transports": 1,
+    "findBottom": 796,
+    "innerHeight": 844
+   }
+  },
+  {
+   "name": "phone_own_loaded: no horizontal overflow, one Play/Pause",
+   "ok": true,
+   "detail": {
+    "overflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "transports": 1,
+    "findBottom": 846.359375,
+    "innerHeight": 844
+   }
+  },
+  {
+   "name": "phone_own_matched: no horizontal overflow, one Play/Pause",
+   "ok": true,
+   "detail": {
+    "overflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "transports": 1,
+    "findBottom": 896.359375,
+    "innerHeight": 844
+   }
+  },
+  {
+   "name": "no page errors or console errors",
+   "ok": true,
+   "detail": {
+    "errors": []
+   }
+  },
+  {
+   "name": "whole run (desktop and phone): every request stayed on 127.0.0.1",
+   "ok": true,
+   "detail": {
+    "requests": 134,
+    "foreign": []
+   }
+  }
+ ],
+ "total_ms": 149285
+}

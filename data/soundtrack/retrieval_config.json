@@ -1,0 +1,36 @@
+{
+ "engine": "coverhunter-frames+passage-dtw+cohort-z",
+ "encoder_tag": "coverhunter-8ab82d0-g40",
+ "cohort": "cohort-inst-dev-v1",
+ "tau_by_span": [
+  [
+   8,
+   3.381,
+   4.641
+  ],
+  [
+   15,
+   3.402,
+   4.9
+  ],
+  [
+   30,
+   2.074,
+   3.133
+  ]
+ ],
+ "min_query_sec": 8.0,
+ "max_query_sec": 30.0,
+ "min_active_fraction": 0.5,
+ "min_variation": 0.01,
+ "ratio_bounds": [
+  0.5,
+  2.0
+ ],
+ "calibration": {
+  "split": "INST-dev (31 recordings, 93 excerpts per span)",
+  "rule": "tau_abs: <=5% of partner-removed INST-dev queries admitted, own-family cohort excerpts excluded (Addendum C); tau_strong: above all of them (n=93, coarse)",
+  "made": "2026-12-11",
+  "script": "bench/calibrate.py"
+ }
+}
