@@ -28,8 +28,8 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt                 # numpy, scipy, onnxruntime
 pip install torch pyyaml gdown                  # only for the one-time model export
 python3 scripts/fetch_model.py                  # clones the model author's repo + downloads their checkpoint, exports models/coverhunter.onnx
-python3 scripts/fetch_audio.py gallery          # 24 CC tracks from their source pages, sha256-checked, with ATTRIBUTION.txt
-python3 scripts/fetch_audio.py inst-dev         # 31 Wikimedia Commons recordings used for the normalisation cohort
+python3 scripts/fetch_audio.py gallery          # 24 CC tracks from their source pages (about 8 min), sha256-checked; credits in data/soundtrack/audio/credits/ATTRIBUTION.txt
+python3 scripts/fetch_audio.py inst-dev         # 31 Wikimedia Commons recordings for the normalisation cohort; slow (Wikimedia rate-limits, expect 30+ min)
 python3 scripts/build_cohort.py                 # builds data/cohort/*.npz locally
 python3 -m theme_finder.server --port 8765      # open http://127.0.0.1:8765  (first start encodes the gallery: several minutes, then cached in .cache/)
 python3 -m theme_finder.cli validate            # rights/provenance check of the gallery manifest
@@ -86,7 +86,7 @@ What happened: the cohort is made of INST-dev recordings, so dev references saw 
 
 - **The matcher depends on third-party software that has no licence, and it is not included here.** CoverHunter (github.com/Liu-Feng-deeplearning/CoverHunter, commit 8ab82d0) has no licence file, so its weights, source and anything derived from them cannot be redistributed without the author's permission. This repository contains none of its code, weights or encoder outputs. `scripts/fetch_model.py` clones the author's repository and downloads the author's checkpoint onto your machine; at run time `theme_finder/coverhunter.py` loads the author's own `src/cqt.py` from that clone. Encoder outputs (gallery frames, the normalisation cohort, cached backgrounds) are generated locally and are git-ignored. If you cannot or do not want to fetch the model, the engine does not run. Permissively licensed alternatives were not evaluated (Re-MOVE is AGPL-3.0, MERT-v1 is CC-BY-NC-4.0).
 - **Git history is not rewritten.** Earlier commits on the `claude/v5-soundtrack` branch (N1, N3, N4, B11, B14) contained a NumPy port of the model's constant-Q front end and CoverHunter-derived encoder frames. They are gone from the current tree but remain in that branch's history.
-- Gallery audio: CC-BY, CC-BY-SA 3.0/4.0 only, with per-track source page, licence quote and attribution text in `data/soundtrack/manifest.jsonl` and [`data/soundtrack/README.md`](data/soundtrack/README.md). `fetch_audio.py` downloads from the original source pages and writes `ATTRIBUTION.txt`. The WAVs are converted (modified) copies; CC-BY-SA tracks stay share-alike. Uncertain-rights candidates were excluded and are listed there.
+- Gallery audio: CC-BY, CC-BY-SA 3.0/4.0 only, with per-track source page, licence quote and attribution text in `data/soundtrack/manifest.jsonl` and [`data/soundtrack/README.md`](data/soundtrack/README.md). `fetch_audio.py` downloads from the original source pages and writes `credits/ATTRIBUTION.txt`; if a different ffmpeg build changes a converted file's bytes it labels the track `unverified-bytes`, and the app will then reject that file. The WAVs are converted (modified) copies; CC-BY-SA tracks stay share-alike. Uncertain-rights candidates were excluded and are listed there.
 - INST recordings and the cohort: Wikimedia Commons PD / CC0 / CC-BY / CC-BY-SA, see `data/instrumental/`.
 - Covers80 is used locally for evaluation only and is never in the repo.
 
