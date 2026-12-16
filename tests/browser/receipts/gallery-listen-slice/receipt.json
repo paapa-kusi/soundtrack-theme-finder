@@ -1,5 +1,5 @@
 {
- "candidate_revision": "70011894e2bfd107f0ce1f432e9830645c5471e1",
+ "candidate_revision": "2bb5a1c8687be9431cedaeb9df1e831dbebb3796",
  "dirty_outside_receipts": false,
  "command": "node tests/browser/gallery-listen-slice.mjs tests/browser/receipts/gallery-listen-slice",
  "env": "PATH=$HOME/Projects/soundtrack-theme-finder-bench/.venv/bin:$PATH STF_MODEL=$HOME/Projects/soundtrack-theme-finder-bench/models/coverhunter.onnx; audio prepared with python3 -m theme_finder.prepare --source-dir $HOME/Projects/soundtrack-theme-finder-bench/library",
@@ -497,16 +497,16 @@
        10.91,
        12.01
       ],
-      "analyser_rms_max": 0.0811,
+      "analyser_rms_max": 0.081,
       "analyser_rms_samples": [
-       0.0811,
+       0.081,
        0.0391,
        0.0564,
        0.0291,
        0.0204,
        0.0236,
        0.0644,
-       0.0364,
+       0.033,
        0.048,
        0.0301
       ],
@@ -520,20 +520,20 @@
       ],
       "pos_first_last": [
        8.81,
-       9.9
+       9.91
       ],
-      "analyser_rms_max": 0.1795,
+      "analyser_rms_max": 0.1789,
       "analyser_rms_samples": [
        0.059,
-       0.0246,
-       0.132,
-       0.1187,
-       0.167,
-       0.1106,
-       0.1795,
+       0.0244,
+       0.1255,
+       0.1157,
+       0.1661,
+       0.1108,
+       0.1789,
        0.1214,
-       0.0969,
-       0.0624
+       0.0944,
+       0.0599
       ],
       "decoded_buffer_rms_in_span": 0.098
      }
@@ -545,7 +545,7 @@
     },
     "ok": true,
     "playhead": {
-     "err_s": 0.012,
+     "err_s": 0.007,
      "inactive_head_visible": false
     }
    }
@@ -556,7 +556,7 @@
    "detail": {
     "ok": true,
     "loop": true,
-    "parked_at": 18.41,
+    "parked_at": 18.4,
     "after_2_2s": 5.25,
     "span": [
      3.84,
@@ -1426,13 +1426,13 @@
       "analyser_rms_max": 0.0671,
       "analyser_rms_samples": [
        0.0671,
-       0.0383,
+       0.039,
        0.0441,
-       0.0512,
+       0.0537,
        0.0462,
        0.0607,
-       0.0473,
-       0.0298,
+       0.0477,
+       0.0316,
        0.0586,
        0.0242
       ],
@@ -1445,28 +1445,28 @@
        16.4
       ],
       "pos_first_last": [
-       2.32,
-       3.42
+       2.31,
+       3.41
       ],
-      "analyser_rms_max": 0.1273,
+      "analyser_rms_max": 0.1333,
       "analyser_rms_samples": [
-       0.1019,
-       0.0892,
-       0.0549,
-       0.0686,
-       0.0859,
-       0.1243,
-       0.1118,
+       0.09,
+       0.086,
+       0.0536,
+       0.0699,
+       0.0861,
        0.1273,
-       0.1059,
-       0.1259
+       0.1126,
+       0.1307,
+       0.1068,
+       0.1333
       ],
       "decoded_buffer_rms_in_span": 0.098
      }
     },
     "ok": true,
     "playhead": {
-     "err_s": 0.008,
+     "err_s": 0.01,
      "inactive_head_visible": false
     }
    }
@@ -1522,5 +1522,5 @@
    }
   }
  ],
- "total_ms": 95495
+ "total_ms": 84931
 }
