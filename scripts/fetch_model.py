@@ -35,8 +35,12 @@ def main() -> int:
     if not tgz.exists():
         import gdown
         gdown.download(id=DRIVE_ID, output=str(tgz), quiet=False)
+    dest = (WORK / "dl").resolve()
     with tarfile.open(tgz) as t:
-        t.extractall(WORK / "dl", filter="data")
+        for mem in t.getmembers():   # regular files and directories only, nothing may land outside dest (no `filter=` on older 3.11)
+            if not (mem.isfile() or mem.isdir()) or dest not in (dest / mem.name).resolve().parents and (dest / mem.name).resolve() != dest:
+                raise SystemExit(f"refusing unsafe tar member {mem.name!r}")
+        t.extractall(dest)
     ck = next((WORK / "dl").rglob("g_00000040"))
     if sha256(ck) != CKPT_SHA256:
         print("checkpoint hash mismatch:", sha256(ck), "expected", CKPT_SHA256); return 1

@@ -27,7 +27,7 @@ A fresh clone contains no audio and no model. Everything below is fetched onto y
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt                 # numpy, scipy, onnxruntime
-pip install torch pyyaml gdown                  # only for the one-time model export
+pip install -r requirements-model.txt           # only for the one-time model export (torch 2.2.2 is the last Intel-Mac build)
 python3 scripts/fetch_model.py                  # clones the model author's repo + downloads their checkpoint, exports models/coverhunter.onnx
 python3 scripts/fetch_audio.py gallery          # 24 CC tracks from their source pages (about 8 min in one run), sha256-checked; credits in data/soundtrack/audio/credits/ATTRIBUTION.txt
 python3 scripts/fetch_audio.py inst-dev         # 31 Wikimedia Commons recordings for the normalisation cohort; slow (Wikimedia rate-limits, one run took well over 30 min including two 10-minute waits)
@@ -37,7 +37,7 @@ python3 -m theme_finder.cli validate            # rights/provenance check of the
 python3 -m theme_finder.cli eval --out runs/gallery   # same retrieval path the app uses, on the annotated pairs
 ```
 
-Needs Python 3.11+ and `ffmpeg` (for `fetch_audio.py`). Without the model fetch the matcher cannot run at all: the app shows "needs model" and `theme_finder/coverhunter.py` raises. Browser tests (`tests/browser/`) additionally need Node and Playwright.
+Needs Python 3.11+ and `ffmpeg` with `ffprobe` (for `fetch_audio.py`). The quick start above was run from a fresh `git clone` and a fresh Python 3.11 venv on an Intel Mac (audio already downloaded): the gallery evaluation summary and the rebuilt cohort matched the original exactly. Without the model fetch the matcher cannot run at all: the app shows "needs model" and `theme_finder/coverhunter.py` raises. Browser tests (`tests/browser/`) additionally need Node and Playwright.
 
 ## How it works
 
