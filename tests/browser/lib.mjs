@@ -33,7 +33,7 @@ export function revision() {
 
 export function makeChecks() {
   const sub = [];
-  const check = (name, ok, detail = {}) => { sub.push({ name, ok: !!ok, detail }); console.log(`${ok ? "PASS" : "FAIL"} ${name} ${JSON.stringify(detail).slice(0, 220)}`); return !!ok; };
+  const check = (name, ok, detail = {}) => { sub.push({ name, ok: !!ok, detail }); console.log(`${ok ? "PASS" : "FAIL"} ${name} ${JSON.stringify(detail, NO_RAW).slice(0, 220)}`); return !!ok; };
   return { sub, check };
 }
 

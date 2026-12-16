@@ -6,7 +6,7 @@
 frames. The result (data/cohort/cohort-inst-dev-v1.npz) is derived from the unlicensed CoverHunter model, so it is
 generated locally and never committed. The dev rule below is the one in bench/inst.py `split_rows('dev')`.
 """
-import argparse, json, sys
+import argparse, hashlib, json, sys
 from pathlib import Path
 import numpy as np
 
@@ -35,6 +35,8 @@ def main(argv=None) -> int:
         f = Path(a.audio_dir) / r["file"]
         if not f.is_file():
             print(f"missing {f}; run: python3 scripts/fetch_audio.py inst-dev", file=sys.stderr); return 1
+        if hashlib.sha256(f.read_bytes()).hexdigest() != r["sha256"]:
+            print(f"{f} does not match the pinned sha256 in the manifest (different ffmpeg build?); refusing to build a different cohort", file=sys.stderr); return 1
         H = ch.encode(sess, to_16k(read_wav(f.read_bytes()))).astype(np.float16).astype(np.float32)
         for k, frac in enumerate((0.25, 0.5, 0.75)):
             n = int(30 * ch.ENC_FPS); c = int(frac * len(H)); s = min(max(0, c - n // 2), max(0, len(H) - n))
