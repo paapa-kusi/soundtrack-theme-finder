@@ -11,12 +11,12 @@ A local listening app. Pick a short passage (8 to 30 s) from one soundtrack, and
 | Gallery (24 CC-licensed game tracks, 25 annotated pairs = **16 unique query passages**; development data, not held out) | right family at the top | 13 of 25 pairs; **10 of 16** unique queries |
 | | right track **and** right time span | 9 of 25 pairs; **9 of 16** unique queries (56%) |
 | | false accepts on 40 negative rows (family removed, plus lookalike tracks) = **31 distinct searches** | 5 of 40 rows (12.5%); **5 of 31** distinct searches (16%) |
-| Gallery, same engine with the first (leaky) calibration, tau 2.0 | false accepts on the same 40 negative rows | **29 of 40** (the corrected thresholds above give 5 of 40) |
+| Gallery, same engine with the first (leaky) calibration, tau 2.0 | false accepts on the same 40 negative rows | **29 of 40** (the corrected thresholds above give 5 of 40, at the price of fewer hits: the first calibration had 19 family hits, 11 track hits and 9 span hits out of 25 pairs, the corrected one 13, 9 and 9) |
 | Instrumental benchmark "INST", test set, first and blind run of the shipped recipe | false-accept rate at the dev-calibrated threshold (target 5%) | **51.4%. The pinned recipe failed.** |
 | INST test after a calibration-leak fix (non-blind second look, see below) | false-accept rate / hit rate | 11.7% / 76.8% |
 | Covers80 test, 30 s excerpts, shipped matcher (component result, pop covers) | MAP / P@1 / false-accept rate | 0.898 / 0.867 / 12.5% |
 
-The false-accept target was 5% everywhere; no measured set met it with the shipped thresholds. The Covers80 number is a result for one component (the neural matcher on 30 s excerpts of pop songs), not a claim about the product. The 25 gallery pairs are not 25 independent queries: four passages appear three times and one twice, each with a different correct target track, and the evaluator grades the single top result against every target. Under that scoring even a perfect matcher cannot exceed 16 of 25 pairs, so the per-unique-query numbers are the fairer ones. The span rule is also lenient: it checks the returned start (within 1 s of, or inside, an annotated span), not the end. 16 queries and 31 negatives are far too few to support any claim at the 5% level. Only pairs 1 and 2 have score-derived (MIDI) time spans; the rest are single-reviewed and machine-assisted, and no human listening review was done.
+The false-accept target was 5% everywhere; no measured set met it with the shipped thresholds. The Covers80 number is a result for one component (the neural matcher on 30 s excerpts of pop songs), not a claim about the product. The 25 gallery pairs are not 25 independent queries: four passages appear three times and one twice, each with a different correct target track, and the evaluator grades the single top result against every target. Under that scoring even a perfect matcher cannot exceed 16 of 25 pairs, so the per-unique-query numbers are the fairer ones. The span rule is also lenient: it checks the returned start (from 1 s before an annotated span start up to its end), not the end. 16 queries and 31 negatives are far too few to support any claim at the 5% level. Only pairs 1 and 2 have score-derived (MIDI) time spans; the rest are single-reviewed and machine-assisted, and no human listening review was done.
 
 **Known gap in the benchmark:** `bench/PROTOCOL.md` Addendum A promised that a chroma + subsequence-DTW baseline would be scored on INST. That run was never made. INST contains only the neural matcher and chroma + Qmax local alignment (see below). So we have not measured whether a plain chroma/DTW method beats the neural one on instrumental music. The only evidence is a 6-query informal check that favoured chroma Qmax on the gallery, which was not kept as a result.
 
@@ -30,14 +30,14 @@ pip install -r requirements.txt                 # numpy, scipy, onnxruntime
 pip install -r requirements-model.txt           # only for the one-time model export (torch 2.2.2 is the last Intel-Mac build)
 python3 scripts/fetch_model.py                  # clones the model author's repo + downloads their checkpoint, exports models/coverhunter.onnx
 python3 scripts/fetch_audio.py gallery          # 24 CC tracks from their source pages (about 8 min in one run), sha256-checked; credits in data/soundtrack/audio/credits/ATTRIBUTION.txt
-python3 scripts/fetch_audio.py inst-dev         # 31 Wikimedia Commons recordings for the normalisation cohort; slow (Wikimedia rate-limits, one run took well over 30 min including two 10-minute waits)
+python3 scripts/fetch_audio.py inst-dev         # 31 Wikimedia Commons recordings for the normalisation cohort; slow (Wikimedia rate-limits, one run took well over 30 min, reported by the worker that wrote the script; no log kept)
 python3 scripts/build_cohort.py                 # builds data/cohort/*.npz locally
 python3 -m theme_finder.server --port 8765      # open http://127.0.0.1:8765  (first start encodes the gallery, a few minutes, then cached in .cache/)
 python3 -m theme_finder.cli validate            # rights/provenance check of the gallery manifest
 python3 -m theme_finder.cli eval --out runs/gallery   # same retrieval path the app uses, on the annotated pairs
 ```
 
-Needs Python 3.11 or 3.12 for the model export (`torch==2.2.2` has no wheels for 3.13), Python 3.11+ for everything else, and `ffmpeg` with `ffprobe` (for `fetch_audio.py`). The quick start above was run from a fresh `git clone` and a fresh Python 3.11 venv on an Intel Mac (audio already downloaded): the gallery evaluation summary and the rebuilt cohort matched the original exactly. Without the model fetch the matcher cannot run at all: the app shows "needs model" and `theme_finder/coverhunter.py` raises. Browser tests (`tests/browser/`) additionally need Node and Playwright.
+Needs Python 3.11 or 3.12 for the model export (`torch==2.2.2` has no wheels for 3.13), Python 3.11 to 3.13 for everything else, and `ffmpeg` with `ffprobe` (for `fetch_audio.py`). The quick start above was run from a fresh `git clone` and a fresh Python 3.11 venv on an Intel Mac (audio already downloaded): the gallery evaluation summary and the rebuilt cohort matched the original exactly. Without the model fetch the matcher cannot run at all: the app shows "needs model" and `theme_finder/coverhunter.py` raises. Browser tests (`tests/browser/`) additionally need Node and Playwright.
 
 ## How it works
 
@@ -48,7 +48,7 @@ Needs Python 3.11 or 3.12 for the model export (`torch==2.2.2` has no wheels for
 
 The app and the CLI benchmarks call the same functions; there are no hard-coded answers.
 
-## Benchmark details (every test run is logged with its commit SHA in `bench/results/test-runs.log`)
+## Benchmark details (reproducing the benchmarks needs `librosa` and `numba` in addition to the requirements files; every test run is logged with its commit SHA in `bench/results/test-runs.log`)
 
 Protocol, pinned before scoring: [`bench/PROTOCOL.md`](bench/PROTOCOL.md). Addenda B and C record every change and when it was made relative to the test results.
 
